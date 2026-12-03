@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Run tests
+        run: pytest -v
+      - name: Smoke test theia-server
+        run: |
+          theia-server &
+          SERVER_PID=$!
+          sleep 1
+          kill -0 $SERVER_PID
+          kill -TERM $SERVER_PID
+          wait $SERVER_PID
+          theia-server --version
+      - name: Smoke test theia-client
+        run: |
+          theia-client --help
+          theia-client send \
+            --product-type dopplergram --product-version 1 \
+            --site ml --instrument dopplergraph \
+            --obs-time 2026-12-03T14:22:00Z --quality good \
+            dummy.fits
