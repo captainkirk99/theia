@@ -58,12 +58,12 @@ during the design phase.
 
 ### What happens when a station loses connectivity?
 
-Stations carry substantial local processing and storage — the ngGONG white
-paper calls for at least six months of raw-data retention at each site, with
-derived products returned in near real-time and raw data later discarded or
-physically shipped to the data center. Theia supports delayed-arrival
-recovery with buffering and replay across the custody boundary (DMS-04).
-Live operational products remain prioritized while backlogs drain (DMS-22).
+Each station runs a disk-backed ring buffer (Stage A in `docs/design.md`)
+sized for 3–7 days of raw data, so deliveries survive multi-day outages
+(DMS-04). When connectivity returns, live space-weather frames preempt
+backlog drains so operational latency never degrades while history
+catches up (DMS-22). For longer outages, bulk raw data can still be
+physically shipped to the data center, per the ngGONG white paper model.
 
 ### How is data quality handled?
 

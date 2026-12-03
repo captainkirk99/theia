@@ -42,6 +42,6 @@ The package installs two console scripts (currently no-op skeletons):
 .venv/bin/theia-server        # starts and idles; Ctrl-C or SIGTERM to stop
 .venv/bin/theia-server --version
 .venv/bin/theia-client send --product-type dopplergram --product-version 1 \
-    --site ml --instrument dopplergraph \
+    --station ml --instrument dopplergraph \
     --obs-time 2026-12-03T14:22:00Z --quality good file.fits
 ```

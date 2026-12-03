@@ -6,6 +6,7 @@ Theia is a proposed data management system for ngGONG, supporting multi-station 
 
 ## Version 0.5
 
+
 ## Version 0.1
 Get ready for development of Theia system.
 
@@ -24,4 +25,10 @@ Get ready for development of Theia system.
 - pytest suite under `test/` plus a GitHub Actions workflow (ubuntu-latest × Python 3.11–3.13) running tests and entry-point smoke checks.
 - Out of scope: real ingestion, delivery, manifests, FITS validation, network endpoints.
 - Plan: [docs/plan/v0.1-sprint2-infrastructure.md](plan/v0.1-sprint2-infrastructure.md)
+
+### Sprint 3 - Two Latencies
+- Two competing latency classes: Near-real-time space-weather products (strict minute-level SLAs for NOAA SWPC / operational consumers) vs. full-cadence calibrated science data (high volume, tolerant of hours-long delays during bad links).
+- Asymmetric, unreliable WAN links: Remote international sites suffer intermittent drops, bandwidth throttling, and solar handoffs (as the Sun sets at one longitude and rises at the next, two or three stations overlap).
+- Zero data loss mandate: Station storage is finite, so data custody must be explicitly tracked via checksums and acknowledgments before local buffers are purged.
+
 
