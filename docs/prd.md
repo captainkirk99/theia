@@ -1,0 +1,98 @@
+# Theia Product Requirements Document
+
+Author: Edward Hartnett, Intelligent Data Design, Inc.
+
+## Purpose
+
+Theia is the proposed Data Management System (DMS) for ngGONG, the
+next-generation six-station ground-based solar observing network. This PRD
+defines what Theia must do for the project to succeed. All quantitative
+figures are estimates based on public data (see README).
+
+## Background
+
+ngGONG succeeds GONG and SOLIS as NSO's global solar observing network. Per
+the Helio2024 science white paper (Pevtsov et al. 2022), the network is
+seven sites: six observing stations (candidates: the existing GONG sites —
+Big Bear CA, Mauna Loa HI, Learmonth AU, Udaipur IN, Teide ES, Cerro Tololo
+CL) plus a seventh engineering site in Boulder, CO used for operational,
+calibration, and upgrade testing. Instruments are distributed non-uniformly
+across sites (see `docs/instruments.md`). GONG itself is expected to reach
+end-of-life around FY2030 and is NOAA-designated national critical
+infrastructure, so continuity of its operational products is a hard
+constraint, not a preference. The DMS supports the data lifecycle from
+ingestion through archival and user access, serving researchers and
+near-real-time operational consumers — named across the white papers as
+NOAA SWPC, the USAF 557th Weather Wing, NASA CCMC, UK Met Office, and
+Japan's NICT. The project is in a funded design phase through September
+2028, targeting CoDR summer 2027 and PDR summer 2028, with operations
+planned for ~44 years — two Hale solar magnetic cycles (Bertello et al.
+2022).
+
+## Goals
+
+1. Ingest all data from all six stations reliably, including delayed arrival
+   after station connectivity loss (DMS-01 through DMS-04).
+2. Execute science-approved calibration and processing workflows that
+   produce consistent products across stations and continuity with
+   designated GONG/SOLIS legacy datasets (DMS-05 through DMS-10).
+3. Preserve data and full provenance for multi-decade scientific use
+   (DMS-11 through DMS-15).
+4. Provide discovery, programmatic access, and automated near-real-time
+   delivery to operational consumers (DMS-16 through DMS-19).
+5. Meet allocated latency budgets and capacity targets with explicit
+   margins, observability, and defined recovery behavior (DMS-20 through
+   DMS-27).
+6. Produce the design-phase deliverables (requirements, ICDs, verification
+   plans, decision records) for CoDR 2027 and PDR 2028 (DES-01 through DES-05).
+
+## Non-goals
+
+- Telescope control and data acquisition internals — owned by other
+  subsystems; Theia defines the custody interface.
+- Scientific algorithms themselves — scientists own algorithms and
+  acceptance criteria; Theia owns their integration.
+- Forecasting/space-weather prediction models — not a DMS responsibility.
+- Selecting implementation technologies in this document — FITS data
+  formats and on-premises hosting are decided (see `docs/design.md`);
+  workflow, storage technology, and deployment choices remain open
+  (`docs/high-level-reqs.md` section 6).
+
+## Functional requirements
+
+The authoritative candidate requirements live in
+`docs/high-level-reqs.md` sections 3.1-3.6 (DMS-01 through DMS-27, DES-01
+through DES-05). Highlights by area:
+
+- **Ingestion**: versioned ingestion contracts; detection of incomplete,
+  corrupt, duplicate, and out-of-order arrivals; buffered replay after
+  outages. Per the white paper, stations may hold substantial local
+  processing and storage (>=6 months raw retention, products returned in
+  near real-time), so the custody interface must support station-side edge
+  processing as well as raw transfer.
+- **Processing**: science-approved workflows with reference datasets and
+  acceptance tests; quality state on every released product; reproducible
+  reprocessing with retained inputs, versions, and configuration.
+- **Metadata & archive**: product identifiers, provenance schema,
+  retention and integrity policies, revision/supersession tracking.
+- **Discovery & delivery**: query by interval, station, product, version,
+  quality state; contracted operational delivery with observable receipt.
+- **Operations**: latency budgets per product class; workload prioritization
+  so reprocessing never violates operational delivery; completeness,
+  backlog, and latency visibility for operators.
+
+## Success metrics
+
+- Candidate requirements reviewed and accepted as the basis for the DMS
+  requirements baseline.
+- Instrument inventory and sizing model reconciled with at least one
+  end-to-end prototype measurement (per `docs/high-level-reqs.md` section 7).
+- CoDR 2027 package accepted; findings tracked to closure.
+
+## Open questions
+
+All "values to establish before baselining" in
+`docs/high-level-reqs.md` section 4 remain open: product inventory,
+acquisition characteristics, latency deadlines, quality tolerances,
+custody boundaries, recovery objectives, retention, access policy, scale
+and cost, and legacy transition scope.
