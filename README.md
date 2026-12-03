@@ -27,3 +27,21 @@ All quantitative figures in this repository's documents (cadences, data volumes,
 - `petrie2022_polar_fields.pdf` — Petrie et al. 2022, Improving Polar Field Observations from the Ground (workshop abstract; full white paper not freely available)
 - `criscuoli2022_spectral_lines.pdf` — Criscuoli et al. 2022, Ground-based Monitoring of Visible Solar Spectral Lines (arXiv:2305.07676)
 - `tripathy2022_subsurface_active_regions.pdf` — Tripathy et al. 2022, Subsurface Structure and Dynamics of Solar Active Regions (arXiv:2305.07585)
+
+## Development
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest -v
+```
+
+The package installs two console scripts (currently no-op skeletons):
+
+```bash
+.venv/bin/theia-server        # starts and idles; Ctrl-C or SIGTERM to stop
+.venv/bin/theia-server --version
+.venv/bin/theia-client send --product-type dopplergram --product-version 1 \
+    --site ml --instrument dopplergraph \
+    --obs-time 2026-12-03T14:22:00Z --quality good file.fits
+```

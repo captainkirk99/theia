@@ -18,7 +18,10 @@ Get ready for development of Theia system.
 - Plan: [docs/plan/v0.1-sprint1-initial-documentation.md](plan/v0.1-sprint1-initial-documentation.md)
 
 ### Sprint 2 - Infrastructure
-- Create a no-op python server called "theia" which will manage the data system.
-- Add a .venv and toml file.
-- Add a CI workflow to excersize the server.
+- Create one `theia` package (src layout, hatchling, pyproject.toml, `.venv`) with two console scripts.
+- `theia-server`: no-op daemon — logs startup, idles until SIGINT/SIGTERM, exits 0; `--version`/`--config` stubs.
+- `theia-client`: no-op CLI — full `send` argument skeleton per `docs/theia-client.md`, validates and exits, delivers nothing.
+- pytest suite under `test/` plus a GitHub Actions workflow (ubuntu-latest × Python 3.11–3.13) running tests and entry-point smoke checks.
+- Out of scope: real ingestion, delivery, manifests, FITS validation, network endpoints.
+- Plan: [docs/plan/v0.1-sprint2-infrastructure.md](plan/v0.1-sprint2-infrastructure.md)
 
