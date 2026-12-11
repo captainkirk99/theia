@@ -69,15 +69,19 @@ transfer or equivalent; see Open decisions):
   near-real-time operational products (DMS-16 latency budgets).
 - **Priority 2 (full-cadence science path):** full-resolution raw /
   level-0 data streams, draining as bandwidth allows.
-- **Backpressure and catch-up.** When a station recovers from an outage,
-  live Priority 1 frames preempt Priority 2 backlog drains, so
-  space-weather latency never degrades while historical data catches up.
+- **Backpressure and catch-up.** Bounded queues and admission control
+  propagate downstream pressure to station senders. Reserve bandwidth,
+  worker slots, and staging capacity for live Priority 1 traffic; throttle
+  Priority 2 backlog drains first. This protects allocated space-weather
+  latency objectives but does not guarantee them during overload or outage.
+  See the cross-cutting reliability contracts below.
 
 ## Stage C: Central DMS ingestion and validation gateway
 
 - **Idempotent ingestion.** Retries over flaky WANs cause duplicates;
-  the gateway deduplicates by frame UUID + station ID. Repeating an
-  arrival must not duplicate or corrupt released products (DMS-25).
+  the gateway deduplicates by station + delivery UUID and stable per-file
+  identities/checksums. Repeating an arrival returns the recorded outcome;
+  conflicting content is rejected, not overwritten (DMS-25).
 - **Automated QA and completeness tracking.** On arrival, a lightweight
   validator checks headers, cadence gaps, and sensor-health flags, and
   updates the real-time completeness and latency dashboard (DMS-10,
@@ -100,6 +104,125 @@ transfer or equivalent; see Open decisions):
   versions, calibration inputs, and parameters in the catalog for FAIR
   reproducibility (DMS-09, DMS-19). Workload priorities ensure
   reprocessing never violates operational delivery objectives (DMS-22).
+
+### Event-driven vs. batch orchestration
+
+Event-driven dispatch serves low-latency incremental products; batch
+orchestration serves bounded observation windows, complete datasets,
+calibration-driven reprocessing, and operator-requested backfills. An event
+may start a batch workflow: trigger mechanism and execution mode are separate
+choices, not synonyms for Priority 1 and Priority 2. Both use the same
+versioned science steps, provenance model, and publication rules.
+
+- Emit durable work-ready events only after input custody is committed.
+  Use a transactional outbox or equivalent recoverable handoff so a crash
+  cannot leave committed inputs permanently undispatched. Assume at-least-once
+  delivery and out-of-order events, not end-to-end exactly-once execution.
+- Real-time workflows define event-time windows, dependency readiness,
+  deadlines, and science-approved missing-input/provisional-output rules.
+  Late inputs create traceable revisions or a batch repair; they do not
+  silently replace a published product.
+- Batch workflows snapshot input identities, observation intervals, software,
+  configuration, and calibration versions. Checkpoint completed steps and
+  resume failed work; dataset readiness and window closure are explicit,
+  rather than waiting indefinitely for every station.
+- Separate live and batch resource pools or enforce equivalent reservations
+  and quotas. Reconcile the durable catalog against dispatch/job state to
+  recover missed work. Workflow engine and messaging technology remain open.
+
+## Cross-cutting reliability contracts
+
+These proposed contracts apply across ingestion, workflow execution, and
+consumer delivery (DMS-25, DMS-28 through DMS-32). Numeric limits and support
+windows require allocation before baselining; no broker or workflow engine
+is selected by these contracts.
+
+### Backpressure and bounded capacity
+
+Bound disk and memory queues, in-flight bytes, and worker concurrency per
+station, priority, and downstream dependency. Use high/low watermarks to
+pause and resume admissions without oscillation. Network endpoints return
+retryable overload responses with retry guidance; directory receivers pause
+claims and expose pressure to the edge agent. Senders retain unacknowledged
+files and apply bounded exponential backoff with jitter. Queue acceptance
+alone is not a custody acknowledgment.
+
+Pause bulk transfers and batch dispatch before exhausting reserved live
+capacity. Alert on queue age, bytes, disk watermarks, and estimated drain
+time. At buffer exhaustion, invoke the agreed station retention/physical
+shipment procedure and report any unavoidable loss explicitly; never silently
+overwrite unacknowledged data. A finite buffer cannot guarantee zero loss
+through an unlimited outage.
+
+### Retries and dead-letter queues
+
+Classify failures: transient timeouts and unavailable dependencies receive
+bounded retries with backoff and jitter; invalid schemas, conflicting
+identities, and other permanent failures go directly to a durable dead-letter
+queue (DLQ) or quarantine. Exhausted transient retries also enter the DLQ.
+Isolate poison deliveries/jobs so unrelated work continues.
+
+A DLQ record retains original identity, payload or durable payload reference,
+schema versions, failing stage, attempt history, timestamps, and diagnostics.
+Define ownership, retention, access controls, and alerts for each queue;
+protected payloads must not be copied into unrestricted logs. Quarantine is
+not successful publication or custody acceptance: invalid station deliveries
+remain the sender's responsibility unless a separate durable custody receipt
+explicitly accepts them. Failures after accepted custody remain the DMS's
+responsibility. Authorized, audited replay after correction preserves the
+original idempotency key; changed inputs or content require a new identity
+and an explicit correction/revision link. No automatic infinite replay loop.
+
+### Circuit breakers and dependency isolation
+
+Use timeouts and circuit breakers around remote ingest endpoints, archive
+and catalog dependencies, and each external consumer. After a configured
+failure threshold, open the circuit and defer calls; allow limited half-open
+probes after cooldown, closing only on recovery. Keep state scoped per
+dependency/endpoint so one unavailable consumer cannot block others. Combine
+breakers with concurrency limits and retry budgets to prevent retry storms.
+A breaker does not discard queued work or acknowledge undurable inputs.
+Expose transitions, deferred work, and time open to operators; sustained
+outages escalate through backpressure and the DLQ policy.
+
+### End-to-end idempotency
+
+Persist a station-scoped delivery UUID before the first send and reuse it
+for every retry, including after client restart or a lost receipt. Per-file
+identities and checksums remain stable within a multi-file delivery. An
+identical replay returns the recorded custody outcome; reuse of an identity
+with different bytes or immutable metadata is a conflict, never an overwrite.
+
+Enforce durable uniqueness at ingest and publication boundaries, not only
+in worker memory. Derive job keys from workflow/step and software versions,
+ordered input identities, configuration, calibration versions, and intended output
+revision. Concurrent retries converge on one committed result through
+conditional/atomic publication and durable job state. Corrected scientific
+results get new revision identities. Record per-consumer delivery keys and
+receipts; require consumer deduplication where supported, and document
+possible duplicate notifications where the remote interface cannot provide
+it. Exactly-once effects cannot be promised for an arbitrary external API.
+Retain deduplication records for at least the supported replay window and
+preserve archived product identity/uniqueness throughout its retention.
+
+### Schema evolution
+
+Version the delivery envelope, internal event schemas, product definitions,
+and public API contracts independently; product version is not envelope
+version. Carry explicit envelope/event schema identifiers and versions in
+messages, and pin schemas used by archived manifests and processing runs.
+The registry retains immutable historical schemas and compatibility tests.
+
+Within a compatible version, add only optional fields with documented
+defaults; readers tolerate unknown optional fields. Removing/renaming fields,
+changing types, units, meanings, or required fields requires a breaking
+version. Unsupported versions receive an actionable rejection/quarantine
+before dispatch, not best-effort reinterpretation. Deploy compatible readers
+before writers, support an agreed overlap/deprecation window, and test old
+producers with new consumers and vice versa. Stage changes at Boulder before
+production rollout. Catalog migrations use expand/migrate/contract with
+backup and rollback rehearsal; migration must not rewrite immutable source
+manifests or erase original schema/provenance information.
 
 ## Cross-cutting services
 
@@ -155,6 +278,8 @@ variable product catalog.
 - Delivery semantics: custody-acknowledgment point (durable commit),
   retry/backpressure, duplicate handling (UUID dedup), error reporting,
   compatibility policy (DMS-02).
+- Explicit envelope schema identifier/version, independent of product version
+  (see Schema evolution; DMS-31).
 
 **Variable part** (scientists iterate without contract changes):
 

@@ -41,9 +41,9 @@ chunked upload/API on the Stage B transport). For each delivery it:
    `docs/design.md`.
 2. Verifies each FITS file: checksum, FITS conformance, required header
    keywords for the registered product type.
-3. Deduplicates by frame UUID + station ID — retries over flaky WANs
-   produce duplicate arrivals, and repeating an arrival must not
-   duplicate or corrupt state (DMS-03, DMS-25).
+3. Deduplicates by station + delivery UUID and stable per-file identities/
+   checksums — retries return the recorded outcome; conflicting content
+   under the same identity is rejected (DMS-03, DMS-25).
 4. Checks cadence gaps and sensor-health flags and feeds the
    completeness/latency dashboard (DMS-10, DMS-23).
 5. Commits raw files to the immutable WORM archive with provenance
@@ -78,6 +78,54 @@ must not duplicate or corrupt released products (DMS-25). The workflow
 engine itself is an open decision; the server treats it as a replaceable
 component behind an internal job API.
 
+Event-driven vs. batch is an orchestration choice, not a fixed mapping of
+priority to execution mode: an arrival event can initiate a batch, and
+Priority 2 input can contribute to incremental processing. Real-time jobs
+use explicit event-time windows, deadlines, and science-approved
+missing-input/provisional policies. Batch runs pin bounded datasets and
+versions, checkpoint completed steps, and define window closure. Late data
+produces traceable revisions or repair runs, never silent replacement.
+Separate pools or equivalent quotas protect live work; catalog-to-job
+reconciliation recovers missed events and restart gaps.
+
+### Reliability and schema control
+
+Apply the cross-cutting contracts in `docs/design.md` (DMS-25, DMS-28 through
+DMS-32) at each receiving, dispatch, publication, and distribution boundary:
+
+- **Backpressure:** bound pending bytes/jobs and worker concurrency, reserve
+  live capacity, pause bulk claims/dispatch at high watermarks, and resume
+  below low watermarks. Expose pressure to directory-mode edge agents and
+  return retry guidance from network endpoints; do not acknowledge custody
+  merely because a request entered a queue.
+- **Dead-letter queues:** distinguish transient retries from permanent
+  failures; persist poison or retry-exhausted work with original identity,
+  payload reference, schema versions, stage, attempt history, and diagnostics.
+  Alert the responsible operator and provide authorized, audited replay.
+  A rejected pre-custody delivery remains the sender's responsibility; a
+  failed job after accepted custody remains the server's responsibility.
+- **Circuit breakers:** time out calls and isolate archive/catalog services
+  and individual consumer endpoints. Open on configured failures, defer
+  work, probe in half-open state, and close on recovery. Breakers never turn
+  unavailable storage into a successful custody acknowledgment.
+- **Idempotency:** durably enforce station + delivery UUID and per-file
+  identity/checksum uniqueness, returning the saved receipt for identical
+  retries and rejecting conflicting content. Persist workflow keys covering
+  inputs, step/software/config/calibration versions, and output revision;
+  publish through conditional/atomic commit. Track per-consumer keys and
+  receipts, documenting duplicate risks where consumers cannot deduplicate.
+- **Schema evolution:** validate explicit envelope/event schema versions
+  independently of product versions; preserve immutable historical schemas.
+  Support compatible optional-field additions, reject unsupported versions
+  before dispatch, stage breaking versions with overlap/deprecation, and
+  rehearse expand/migrate/contract catalog upgrades and rollback.
+
+Commit archive custody, catalog state, and pending dispatch through a
+recoverable protocol: a transactional outbox or equivalent reconciliation
+must close the crash gap between durable ingest and event publication.
+Acknowledged inputs must remain discoverable and dispatchable after restart;
+at-least-once events are safe because workers and publication are idempotent.
+
 ### Archive and storage management
 
 Tracks file placement across the on-premises stores, enforces retention
@@ -103,7 +151,10 @@ superseded products remain discoverable.
 Exposes ingest completeness, processing backlog, product latency, service
 health, and actionable failures (DMS-23); distinguishes observing gaps
 from ingestion/processing/delivery failures in completeness reporting
-(DMS-10).
+(DMS-10). Also expose queue depth/bytes and oldest age, disk watermarks,
+backlog drain estimates, retry counts/budget exhaustion, DLQ arrivals/age,
+breaker state/transitions, identity conflicts, unsupported schema versions,
+and dispatch reconciliation gaps. Alerts carry an owner and recovery action.
 
 ## Evolution path
 

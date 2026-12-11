@@ -4,7 +4,29 @@ Theia is a proposed data management system for ngGONG, supporting multi-station 
 
 ## Version 1.0
 
+## Version 0.6
+AI!
+
+### Sprint 1 - How Can AI Help?
+- Summaries and reporting.
+- Interactive status and debugging of system.
+- What else?
+
 ## Version 0.5
+Databases!
+
+### Sprint 1 - SQLite
+- Add SQLite to the project.
+- Write init code to create a database for this app.
+- On startup, the theia-server should create the database if it does not exist, or connect to it, if it exists.
+- The databse should have tables: sites, products, what else?
+- Create the tables but table design and contents will be in the next sprint.
+- This must be accomondated in the CI.
+
+### Sprint 2 - Tables and Fields
+- We need fields for all these tables.
+- Some fields, like site names, we can fill at initialization.
+- We will fill up the product fields and some others with fake data for demo purposes.
 
 
 ## Version 0.1

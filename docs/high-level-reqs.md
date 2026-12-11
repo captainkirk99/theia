@@ -89,9 +89,21 @@ The ad specifies Conceptual Design Review in summer 2027, Preliminary Design Rev
 | DMS-22 | The DMS shall enforce workload priorities and resource limits so reprocessing, research access, and backlog recovery do not violate allocated operational delivery objectives. | Derived: [AD:17,19] | Concurrent live, backfill, reprocessing, and access stress test. |
 | DMS-23 | The DMS shall expose data completeness, processing backlog, product latency, service health, and actionable failures to operators. | Explicit core; service-health detail derived: [AD:20] | Monitoring demonstration and alert injection. |
 | DMS-24 | The design shall define service availability, recovery-time and recovery-point objectives, degraded modes, and responsibilities for DMS and shared infrastructure. | Explicit availability/recovery scope; objective types derived: [AD:20] | Failure-mode review and selected fault/recovery exercises. |
-| DMS-25 | Failed processing work shall be restartable or safely replayable without silently duplicating or corrupting released products. | Proposed: supports [AD:14,17,20] | Interrupt workers and repeat jobs at representative workflow boundaries. |
+| DMS-25 | Ingestion, processing, publication, and delivery shall be restartable or safely replayable using durable idempotency keys and recorded outcomes, without silently duplicating or corrupting released products; external duplicate-delivery limitations shall be explicit. | Proposed: supports [AD:14,17,20] | Replay concurrent deliveries/jobs, lose receipts, interrupt workers at commit boundaries, and inject identity/content conflicts; verify single committed effects and documented consumer behavior. |
 | DMS-26 | The DMS shall permit pipeline evolution and reprocessing in development/test environments without disrupting operational delivery. | Explicit: [AD:19] | Release rehearsal with operational-workload simulation. |
 | DMS-27 | The DMS shall implement allocated NSO cybersecurity controls, with documented responsibility boundaries across DMS, IT, and infrastructure providers. | Explicit: [AD:20] | Control mapping, security review, and control-specific verification. |
+
+The following reliability and evolution requirements are proposed design
+commitments, not capabilities established by the public sources. Contracts
+and recovery behavior are detailed in `docs/design.md`.
+
+| ID | Candidate requirement | Evidence | Verification approach |
+| --- | --- | --- | --- |
+| DMS-28 | The DMS shall enforce bounded queues, admission control, and upstream backpressure, reserving resources for operational traffic and defining explicit buffer-exhaustion behavior without silent loss of unacknowledged data. | Proposed: supports DMS-04, DMS-21, DMS-22 | Saturate processing/storage while ingesting live and bulk traffic; verify throttling, overload signals, bounded resource use, custody retention, and recovery. |
+| DMS-29 | The DMS shall classify permanent and transient failures, bound retries, and isolate permanently failed or retry-exhausted deliveries/jobs in durable dead-letter queues with ownership, retention, diagnostics, alerts, and audited replay. | Proposed: supports DMS-03, DMS-23, DMS-25 | Inject invalid schemas and poison jobs, exhaust transient retries, restart services, and replay corrected work without duplicates or custody loss. |
+| DMS-30 | The DMS shall isolate failing dependencies and consumers using timeouts, circuit breakers, concurrency limits, and retry budgets, preserving queued work and truthful custody status. | Proposed: supports DMS-18, DMS-22, DMS-24 | Fail one dependency/consumer; verify open, half-open, and closed transitions, bounded probes, unaffected consumers, and eventual recovery. |
+| DMS-31 | The DMS shall version envelope, event, product, and API schemas independently, preserve historical schemas, define compatibility/deprecation windows, and support staged upgrades and recoverable catalog migrations. | Proposed: supports DMS-02, DMS-11, DMS-15, DMS-26 | Run mixed-version producer/consumer contract tests, reject unsupported versions, read historical manifests, and rehearse migration rollback. |
+| DMS-32 | The DMS shall define event-driven incremental and bounded batch orchestration, including readiness, event-time windows, late/missing-input policy, durable dispatch, reconciliation, and shared provenance/publication rules. | Proposed: supports DMS-05, DMS-09, DMS-22, DMS-25 | Reorder/duplicate events, lose a dispatch notification, interrupt a batch, and introduce late inputs; verify recovery, revisions, lineage, and live-workload isolation. |
 
 ### 3.6 Design-phase deliverables and governance
 
@@ -113,6 +125,9 @@ The ad specifies Conceptual Design Review in summer 2027, Preliminary Design Rev
 | Observation quality | Science-approved tolerances, cross-station consistency metrics, calibration validity, legacy continuity criteria, and acceptable gap handling. |
 | Transfer and custody | Station buffer duration, acknowledgment point, retry/backpressure rules, outage assumptions, and buffer-exhaustion policy. |
 | Recovery | Availability measurement windows, planned maintenance policy, RTO/RPO by service/data class, failure domains, and acceptable degraded modes. |
+| Flow and fault control | Queue byte/age limits, watermarks, reserved live capacity, retry budgets, breaker thresholds/cooldowns, DLQ ownership/retention, and replay authorization. |
+| Compatibility and identity | Supported schema versions, overlap/deprecation and replay windows, deduplication retention, identity conflict rules, and migration/rollback procedures. |
+| Orchestration | Event-time windows, dataset readiness/closure, late/missing-input policies, batch quotas, reconciliation frequency, and revision publication rules. |
 | Archive | Retention by data class; replica/backup policy; recovery location; migration obligations; metadata and provenance retention. |
 | Access | Consumers, access restrictions, publication policy, API/query needs, download concurrency, notification/subscription requirements, and delivery guarantees. |
 | Scale and cost | Daily/annual ingest, processing cost, retained volume, reprocessing frequency, backlog-clearance time, growth margins, staffing, and total lifecycle cost. |

@@ -42,7 +42,7 @@ planned for ~44 years — two Hale solar magnetic cycles (Bertello et al.
    delivery to operational consumers (DMS-16 through DMS-19).
 5. Meet allocated latency budgets and capacity targets with explicit
    margins, observability, and defined recovery behavior (DMS-20 through
-   DMS-27).
+   DMS-32).
 6. Produce the design-phase deliverables (requirements, ICDs, verification
    plans, decision records) for CoDR 2027 and PDR 2028 (DES-01 through DES-05).
 
@@ -61,7 +61,7 @@ planned for ~44 years — two Hale solar magnetic cycles (Bertello et al.
 ## Functional requirements
 
 The authoritative candidate requirements live in
-`docs/high-level-reqs.md` sections 3.1-3.6 (DMS-01 through DMS-27, DES-01
+`docs/high-level-reqs.md` sections 3.1-3.6 (DMS-01 through DMS-32, DES-01
 through DES-05). Highlights by area:
 
 - **Ingestion**: versioned ingestion contracts; detection of incomplete,
@@ -80,6 +80,37 @@ through DES-05). Highlights by area:
 - **Operations**: latency budgets per product class; workload prioritization
   so reprocessing never violates operational delivery; completeness,
   backlog, and latency visibility for operators.
+
+### Reliability, evolution, and orchestration
+
+The proposed design builds in backpressure, dead-letter queues, circuit
+breakers, end-to-end idempotency, schema evolution, and explicit event-driven
+vs. batch orchestration (DMS-25, DMS-28 through DMS-32). These are design
+requirements, not implemented features of the current skeleton.
+
+- Bound queues and concurrency, propagate overload to producers, and throttle
+  bulk/reprocessing work before consuming reserved operational capacity.
+  Retain unacknowledged data and define an explicit buffer-exhaustion policy.
+- Use bounded transient retries; quarantine invalid or retry-exhausted work
+  in durable, operator-owned dead-letter queues with audited replay. Isolate
+  failing dependencies/consumers with timeouts and circuit breakers.
+- Persist stable delivery and job identities across restarts; identical replay
+  converges on recorded outcomes. Conflicting content is rejected; scientific
+  corrections receive new revisions. State external consumer deduplication
+  limits rather than claiming universal exactly-once delivery.
+- Version envelope, event, product, and API schemas independently, retain
+  historical definitions, and rehearse compatible rollout and migration
+  rollback before production upgrades.
+- Use events for low-latency incremental dispatch and batch workflows for
+  bounded windows, dataset assembly, and reprocessing. Both share science
+  steps and provenance; readiness, late-input revisions, durable dispatch,
+  and live/batch resource isolation are explicit contracts.
+
+Acceptance includes overload and dependency-outage tests, poison-message
+isolation/replay, crash-boundary duplicate tests, mixed-schema contract tests,
+and late/out-of-order event and interrupted-batch recovery. Thresholds and
+support windows remain TBD; see `docs/design.md` for mechanisms and
+`docs/high-level-reqs.md` for verification traceability.
 
 ## Success metrics
 

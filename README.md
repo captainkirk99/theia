@@ -1,5 +1,11 @@
 # theia
 
+**Built into the design:** backpressure, dead-letter queues, circuit breakers,
+end-to-end idempotency, schema evolution, and explicit event-driven vs. batch
+orchestration. See the [architecture](docs/design.md) for the contracts and
+recovery behavior. These are design commitments, not claims that the current
+skeleton implementation provides them.
+
 Theia is a proposed data management system for ngGONG, supporting multi-station solar data ingestion, calibration workflows, provenance, archival, and near-real-time delivery for research and space-weather applications. Theia is a Python-based, free and open-source system.
 
 All quantitative figures in this repository's documents (cadences, data volumes, capacities) are estimates based on public data; no internal project numbers are available.
