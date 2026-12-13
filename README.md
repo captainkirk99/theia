@@ -19,6 +19,7 @@ All quantitative figures in this repository's documents (cadences, data volumes,
 - [docs/theia-server.md](docs/theia-server.md) — the `theia` server software
 - [docs/theia-client.md](docs/theia-client.md) — the `theia-client` delivery CLI
 - [docs/design.md](docs/design.md) — high-level architecture sketch
+- [docs/diagrams.md](docs/diagrams.md) — architecture diagrams: station clients, data-center server, whole system
 - [docs/prfaq.md](docs/prfaq.md) — press release and FAQ
 - [docs/high-level-reqs.md](docs/high-level-reqs.md) — candidate high-level DMS requirements
 - [docs/ngGONG_whitepaper.pdf](docs/ngGONG_whitepaper.pdf) — Astro2020 white paper; instrument specs, data rates, partner agencies

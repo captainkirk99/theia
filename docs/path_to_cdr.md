@@ -5,10 +5,13 @@ Target: **Summer 2027** (ngGONG project milestone; per `docs/dsa` the DMS must
 2027"). Preliminary Design Review follows in Summer 2028; the funded design
 phase ends September 2028.
 
-Assuming a review window of roughly June–August 2027, the work below spans
-~6–9 months from December 2026. Priorities and the detailed schedule are to be
-agreed with the Software and Controls Manager after assessing the inherited
-reference design and remaining risks.
+Assuming an earliest start date of **January 15, 2027** and a review window of
+roughly June–August 2027, the work below spans ~6–7 months. That is compressed
+relative to a full-year runway, so the phasing below overlaps workstreams
+aggressively and front-loads the long-lead items (ICD negotiation, benchmarks).
+Priorities and the detailed schedule are to be agreed with the Software and
+Controls Manager after assessing the inherited reference design and remaining
+risks.
 
 ## What CoDR must show
 
@@ -121,11 +124,166 @@ Open decisions (per `docs/design.md` §"Open decisions" and `docs/dsa`):
 
 | Phase | Window | Focus |
 |-------|--------|-------|
-| 0. Orientation | Dec 2026 – Jan 2027 | WS1: assess inherited design, risk register, agreed schedule; confirm CoDR date and expected content |
-| 1. Requirements & structure | Jan – Mar 2027 | WS2: DRD baseline, PBS, subsystem specs; WS3: ICD drafts circulated for comment; WS5 prototypes started |
-| 2. Design consolidation | Mar – May 2027 | WS4 workflow designs with scientists; WS6 trade studies decided; WS7 ops/reliability design; WS5 benchmark results land |
-| 3. Review preparation | May – Jun 2027 | Freeze conceptual design baseline; assemble evidence package; internal dry-run review; resolve findings |
-| 4. CoDR | Summer 2027 | Present; capture and disposition review findings into the PDR plan |
+| 0. Orientation | Jan 15 – Feb 2027 | WS1: assess inherited design, risk register, agreed schedule; confirm CoDR date and expected content |
+| 1. Requirements & structure | Feb – Apr 2027 | WS2: DRD baseline, PBS, subsystem specs; WS3: ICD drafts circulated for comment; WS5 prototypes started |
+| 2. Design consolidation | Apr – Jun 2027 | WS4 workflow designs with scientists; WS6 trade studies decided; WS7 ops/reliability design; WS5 benchmark results land |
+| 3. Review preparation | Jun – Jul 2027 | Freeze conceptual design baseline; assemble evidence package; internal dry-run review; resolve findings |
+| 4. CoDR | Jul – Aug 2027 | Present; capture and disposition review findings into the PDR plan |
+
+### Phase 0 — Orientation (Jan 15 – Feb 2027)
+
+Goal: know exactly what was inherited and agree what "done" looks like before
+committing design effort.
+
+Specific work:
+
+- **Read the inherited reference design end-to-end.** Produce a written gap
+  assessment: which subsystems are specified, which are sketched, which are
+  absent. Score each against the CoDR evidence list above.
+- **Reconcile with existing repo docs.** `docs/design.md`,
+  `docs/high-level-reqs.md`, `docs/instruments.md`, and
+  `docs/theia_products.md` are candidate/estimate material — mark which
+  figures (cadences, ~309 GB/day/site, retention periods) are assumptions
+  needing project confirmation vs. usable baselines.
+- **Meet the neighbors.** Introductory working sessions with the
+  data-acquisition, HLS, Data Center, and IT leads to learn their interfaces,
+  expectations, and schedules. Find out who signs ICDs.
+- **Meet the scientists.** Identify the algorithm owners per instrument and
+  how acceptance criteria will be expressed.
+- **Consult GONG/SOLIS operators.** Collect operational lessons: real
+  link reliability per site, actual data volumes, failure modes, reprocessing
+  history. This calibrates every later estimate.
+- **Draft the initial risk register.** Likely top entries: unconfirmed data
+  volumes (30 s cadence / 4k detectors), WAN link characterization at remote
+  sites, ICD negotiation latency, staffing, scope of station-side processing.
+- **Set the review contract.** Confirm the CoDR date, expected content,
+  format, and review-board composition with the Software and Controls
+  Manager; agree the detailed schedule and priorities backward from it.
+- **Stand up change control** for design artifacts before baselining
+  anything.
+
+Deliverables: gap assessment, risk register v1, agreed schedule, CoDR content
+checklist.
+
+### Phase 1 — Requirements & structure (Feb – Apr 2027)
+
+Goal: a baselined skeleton — PBS, DRD, and ICD drafts — that later work fills
+in rather than restructures.
+
+Specific work:
+
+- **DRD baseline.** Convert the candidate DMS-xx/DES-xx requirements in
+  `docs/high-level-reqs.md` into measurable, verifiable statements with
+  verification method (inspection/analysis/test/demonstration) for each.
+- **Close the open values.** Get decisions on the numbers in
+  high-level-reqs §4: NRT latency SLA per product, station buffer retention
+  (>=6 months assumption), delivery completeness thresholds, reprocessing
+  turnaround expectations. Each needs a stakeholder with authority to decide.
+- **Build the PBS.** Decompose along the stages in `docs/design.md`:
+  station edge buffer/handoff, transport, ingestion gateway, processing
+  (NRT + batch paths), archive/preservation, metadata & provenance catalog,
+  discovery/delivery, monitoring/operations. One owner and one spec per
+  element.
+- **Subsystem specification templates.** Write specs for the two or three
+  most constrained elements first (station interface, ingestion gateway) to
+  prove the template before rolling out to the rest.
+- **ICD drafts.** Produce draft ICDs for all four external boundaries
+  (acquisition/station, HLS, Data Center, IT) including the product-file +
+  machine-readable-metadata contract, custody-transfer checksum/ack protocol,
+  and buffer purge authorization. Circulate for comment — negotiation is
+  slow, so drafts go out early even if imperfect.
+- **Metadata & provenance model v0.** Data contracts, product schema
+  approach (FITS headers + JSON sidecars per the decided formats), provenance
+  granularity decisions.
+- **Start WS5 prototypes.** Instrument candidates: transport over a
+  throttled/dropped link, ingest validation throughput on representative
+  FITS volumes, custody ledger mechanics. Define what each prototype must
+  demonstrate and the margin it must show.
+- **Begin trade-study framing (WS6).** List alternatives and evaluation
+  criteria for workflow engine, storage technology, deployment platform —
+  analysis happens in Phase 2.
+
+Deliverables: PBS v1, DRD baseline (under change control), subsystem spec
+template + first specs, ICD drafts in review, prototype plan, trade-study
+plans.
+
+### Phase 2 — Design consolidation (Apr – Jun 2027)
+
+Goal: turn the skeleton into a defensible design — workflows designed with
+scientists, trades decided, performance margins measured.
+
+Specific work:
+
+- **Workflow designs per instrument (WS4).** For each instrument in
+  `docs/instruments.md`: input products, calibration steps, reference
+  datasets needed, quality metrics, acceptance test definition — co-authored
+  or signed by the responsible scientist. Cover both latency classes
+  explicitly.
+- **Multi-station consistency design.** How calibration versions,
+  configuration, and product identity stay coherent across 7 sites with
+  non-uniform instrument complements; continuity with GONG/SOLIS series.
+- **Reprocessing design.** Trigger conditions, priority vs. live load,
+  provenance of reprocessed products, how pipeline evolution happens without
+  disrupting operational delivery (ties to the environments plan).
+- **Trade studies decided (WS6).** Complete analysis + prototype evidence
+  for workflow orchestration (event-driven vs. batch per stage —
+  `docs/design.md` §Event-driven vs. batch), storage technology, and
+  deployment platform within the on-premises model. Each decision recorded
+  with alternatives considered and rationale.
+- **Benchmark results (WS5).** Report measured margins: NRT delivery under
+  degraded bandwidth, backlog drain time after multi-hour/days outages,
+  ingest validation throughput vs. the ~10 TB/month aggregate figure,
+  checksum/custody overhead. Where margins are thin, feed requirements back
+  to WS2 — this is expected and healthy.
+- **Ops & reliability design (WS7).** Availability targets per service,
+  monitoring model (completeness, backlog, product-latency dashboards),
+  recovery procedures, and incorporation of allocated NSO cybersecurity
+  controls with agreed IT responsibilities.
+- **Environments plan.** Dev/test/ops topology, how pipeline versions are
+  staged and promoted, reprocessing sandbox approach.
+- **First cost pass (WS8).** Rough-order magnitude on staffing, hardware,
+  and procurement; schedule for the maturation phase; contribute DMS content
+  to the Software Development Plan.
+
+Deliverables: per-instrument workflow designs with science sign-off, decision
+records for all open trades, benchmark report with margin analysis, ops/
+reliability design section, environments plan, ROM estimates.
+
+### Phase 3 — Review preparation (Jun – Jul 2027)
+
+Goal: a frozen, internally consistent package that survives hostile reading.
+
+Specific work:
+
+- **Consistency sweep.** Trace every DRD requirement to a PBS element and a
+  verification method; check every ICD reference is consistent with the
+  architecture; confirm every open risk has an owner and mitigation. This is
+  where "keep PBS, DRD, and specs aligned" gets enforced mechanically.
+- **Freeze the conceptual baseline.** Everything under change control;
+  changes after this point need explicit disposition.
+- **Assemble the evidence package.** Design description, PBS, DRD, subsystem
+  specs, ICD drafts with negotiation status, trade-study decision records,
+  benchmark/prototype reports, latency & capacity models, risk register,
+  estimates and schedule.
+- **Internal dry-run review.** Run a mock board with engineers and
+  scientists not on the design thread; capture findings as review items.
+- **Resolve findings.** Disposition each dry-run item: fix, defer to PDR
+  with justification, or accept as documented risk.
+- **Prepare presentation material** and rehearse; pre-brief the Software and
+  Controls Manager and external stakeholders so there are no surprises.
+
+Deliverables: frozen baseline, complete evidence package, dry-run findings
+all dispositioned.
+
+### Phase 4 — CoDR (Jul – Aug 2027)
+
+- Present the conceptual design to the review board.
+- Capture all Requests for Action / review findings with owners.
+- Disposition findings: those affecting conceptual soundness get resolved
+  immediately; the rest feed the PDR maturation plan.
+- Output: approved conceptual design (conditional or clean), and the
+  agreed scope for maturing interfaces, technology selections, and
+  verification plans toward PDR Summer 2028.
 
 ## Cross-cutting obligations
 
