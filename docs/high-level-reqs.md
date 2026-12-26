@@ -1,6 +1,7 @@
 # ngGONG DMS: Candidate High-Level Requirements
 
 Date: 2026-12-03
+Updated: 2026-12-21
 Status: Independent working draft for architecture discussion, not an approved NSO baseline.
 
 ## 1. Purpose and evidence
@@ -14,11 +15,15 @@ Sources consulted:
 - **[WP19]** [ngGONG Astro2020 white paper](ngGONG_whitepaper.pdf) (Hill et al. 2019): instrument set, cadences, site data rates, station-side processing model, partner agencies.
 - **[WP22]** [Helio2024 ngGONG science white paper](pevtsov2022_nggong_helio2024.pdf) (Pevtsov et al. 2022) and companion papers in this directory: seven-site layout, per-site instrument allocation, science objectives, consumer agencies, and operational lifetime.
 
+- **[FMT-OUTPUT]** Requirement provided by Ed on 2026-12-21: FITS is required for scientific output to the community, not for internal processing. Internal processing/storage choices remain open. Evidence category: user-provided project requirement; formal approval reference is unspecified.
+
 Evidence labels:
 
 - **Explicit**: Directly supported by the ad. Wording here is a proposed requirement formulation, not a quotation.
 - **Derived**: Reasonably follows from the ad or public project goals; requires stakeholder validation.
 - **Proposed**: Recommended engineering behavior, not established by either source.
+- **User-provided**: Requirement supplied by Ed; [FMT-OUTPUT] requires community FITS output without mandating internal FITS processing/storage.
+- **Meeting-reported**: Requirement communicated to Ed in a project meeting and reported by him on 2026-12-21; not inferred from public sources. [MTG-QUEUE] requires a 30-day station transport queue. The meeting date, minutes, and formal approval reference have not been supplied; reporting date is not meeting date. Capture that traceability in the controlled requirements baseline without treating the duration as an open design choice.
 
 “Shall” identifies a candidate obligation, not project approval. All numeric acceptance thresholds marked TBD require allocation by the responsible stakeholders. Verification notes describe intended evidence, not completed tests.
 
@@ -48,7 +53,7 @@ The ad specifies Conceptual Design Review in summer 2027, Preliminary Design Rev
 | DMS-01 | The DMS shall support data ingestion from all six stations and the approved instrument/product complement, retaining source station and instrument identity. | Derived: [AD:2,13], [WEB: Project Overview, Table 1] | Interface review and representative multi-station ingest demonstration. |
 | DMS-02 | The DMS shall define versioned ingestion contracts covering data structure, required metadata, transfer protocol, custody transfer, acknowledgment, error reporting, and compatibility policy with acquisition owners. | Explicit scope; contract details derived: [AD:13] | Approved ICDs and producer/consumer contract tests. |
 | DMS-03 | The DMS shall detect and record incomplete, corrupt, duplicate, and out-of-order arrivals, with a defined disposition and recovery policy for each. | Derived: [AD:16-17,20] | Inject damaged, interrupted, repeated, and reordered transfers. |
-| DMS-04 | The DMS shall support delayed-arrival recovery after station connectivity loss, with buffering and replay responsibilities agreed across the custody boundary. | Derived: [AD:13,17] | Simulate disconnection, reconnection, buffer exhaustion, and backlog drain. |
+| DMS-04 | Each station shall provide a persistent transport queue sized to hold 30 days of data at its allocated data rate. The DMS shall support delayed-arrival recovery after station connectivity loss, with buffering and replay responsibilities agreed across the custody boundary. | Meeting-reported duration: [MTG-QUEUE]; recovery/interface scope derived: [AD:13,17] | Verify usable queue capacity against 30 days of representative station arrivals, including allocated overhead and margins; simulate a 30-day disconnection, restart, reconnection, prioritized backlog drain, and beyond-capacity exhaustion without silent loss of unacknowledged data. |
 
 ### 3.2 Processing, calibration, and scientific quality
 
@@ -75,7 +80,7 @@ The ad specifies Conceptual Design Review in summer 2027, Preliminary Design Rev
 
 | ID | Candidate requirement | Evidence | Verification approach |
 | --- | --- | --- | --- |
-| DMS-16 | The DMS shall provide discovery, distribution, programmatic access, and automated delivery to approved operational consumers. | Explicit: [AD:16] | End-to-end research and operational consumer demonstrations. |
+| DMS-16 | The DMS shall provide discovery, distribution, programmatic access, and automated delivery to approved operational consumers. Community scientific outputs shall be available as FITS regardless of internal processing/storage format, preserving scientific metadata, quality state, identity, and provenance. | Explicit service scope: [AD:16]; user-provided format boundary: [FMT-OUTPUT] | End-to-end research and operational consumer demonstrations; export representative non-FITS internal products to FITS, validate with independent readers and scientist-approved comparisons, and verify delivery budgets include export/conformance checks. |
 | DMS-17 | Discovery shall support selection by observation interval, station/instrument, product type, version, and quality state, subject to the approved product model. | Derived: [AD:13,16] | Query acceptance tests using representative research tasks. |
 | DMS-18 | Operational delivery contracts shall define product identity, freshness, completeness, delivery semantics, and failure notification; consumer receipt shall be observable where contractually supported. | Derived: [AD:13,16-17,20] | Contract review and delivery interruption/recovery tests. |
 | DMS-19 | The design shall document access and reuse policies and evaluate metadata and interfaces against FAIR principles. | Derived: [AD:16,43] | Stakeholder policy approval and FAIR-oriented design assessment. |
@@ -123,7 +128,7 @@ and recovery behavior are detailed in `docs/design.md`.
 | Acquisition characteristics | Dimensions, spectral channels, cadence, encoding, typical/peak bytes, station concurrency, calibration frequency, and compression constraints. |
 | Operational latency | Deadline and percentile per product class; observation-time reference; delivery boundary; treatment of missing inputs and late revisions. |
 | Observation quality | Science-approved tolerances, cross-station consistency metrics, calibration validity, legacy continuity criteria, and acceptable gap handling. |
-| Transfer and custody | Station buffer duration, acknowledgment point, retry/backpressure rules, outage assumptions, and buffer-exhaustion policy. |
+| Transfer and custody | Required station transport queue duration: 30 days [MTG-QUEUE], not TBD. Establish byte capacity, overhead/growth margins, implementation ownership, acknowledgment point, retry/backpressure rules, and buffer-exhaustion policy; capture meeting/approval traceability in the controlled baseline. Keep separate from the white paper's ≥6-month raw-retention model. |
 | Recovery | Availability measurement windows, planned maintenance policy, RTO/RPO by service/data class, failure domains, and acceptable degraded modes. |
 | Flow and fault control | Queue byte/age limits, watermarks, reserved live capacity, retry budgets, breaker thresholds/cooldowns, DLQ ownership/retention, and replay authorization. |
 | Compatibility and identity | Supported schema versions, overlap/deprecation and replay windows, deduplication retention, identity conflict rules, and migration/rollback procedures. |
@@ -133,7 +138,7 @@ and recovery behavior are detailed in `docs/design.md`.
 | Scale and cost | Daily/annual ingest, processing cost, retained volume, reprocessing frequency, backlog-clearance time, growth margins, staffing, and total lifecycle cost. |
 | Legacy transition | Which GONG/SOLIS datasets and interfaces require continuity; coexistence, cross-calibration, migration, and retirement responsibilities. |
 
-No source reviewed establishes a numeric DMS SLA, instrument cadence, daily volume, petabyte total, archive replication factor, or recovery objective. The ad's preference for petabyte-scale experience is not a stated ngGONG storage requirement.
+The public sources reviewed do not establish a numeric DMS SLA, approved instrument cadence, daily volume, petabyte total, archive replication factor, or recovery objective. Separately, [MTG-QUEUE] establishes the meeting-reported 30-day station transport queue requirement; its byte capacity still depends on allocated station data rates and margins. The ad's preference for petabyte-scale experience is not a stated ngGONG storage requirement.
 
 ## 5. Initial sizing and latency model
 
@@ -153,9 +158,9 @@ Use measured or allocated inputs, not invented project numbers:
 
 Select these through requirements analysis, prototypes, and benchmarks, not as requirements themselves. In particular, scientific capability goals on the public page do not mean DMS owns every inversion, reconstruction, or forecasting algorithm.
 
-The interchange/archive format is decided: FITS for all image data, spectra, and map products (consistent with GONG, SOLIS, SDO/HMI, and MLSO practice), with plain-text derived time series and JPEG/PNG + MP4 browse products. See `docs/design.md`.
+FITS is required as a community scientific output format, not as an internal processing or archive format [FMT-OUTPUT]. Images, spectra, maps, and scientific tables released to the community must be available as FITS; internal processing, station handoff, and archive representations remain choices evaluated by TS-03 in `docs/trade-studies.md`. Non-FITS paths must provide validated FITS export within delivery budgets while preserving scientific metadata, quality, identity, and provenance. Plain-text derived time series, JPEG/PNG + MP4 browse products, and JSON service metadata remain additional representations for their respective uses, not replacements for required scientific FITS output. See `docs/design.md`.
 
-Hosting placement is decided: on-premises processing everywhere — stations run their own processing and storage per the white paper's edge model, and each site/subsystem owns its own computers and disks. Cloud use is limited to final distribution and possibly backup, never the production processing or authoritative archive path. See `docs/design.md`.
+Hosting placement is open: compare on-premises, cloud-hosted, and hybrid processing, authoritative archive, catalog, distribution, and recovery under TS-01 in `docs/trade-studies.md`. Hardware ownership, shared services, and operating responsibilities require agreement with infrastructure owners. All alternatives retain the required 30-day station transport queue (DMS-04); cloud is not limited to distribution/backup. The white paper's local-processing model is an input to the comparison, not a hosting mandate.
 
 ## 7. Highest-value early validation
 
@@ -164,6 +169,6 @@ Hosting placement is decided: on-premises processing everywhere — stations run
 3. Prototype multi-station ingestion and processing with representative sizes and calibrated science kernels. Measure critical-path latency and resource use.
 4. Exercise station disconnection and delayed replay while live products remain prioritized; measure backlog drain and completeness reporting.
 5. Reprocess a historical interval with changed calibration/software and demonstrate lineage, version distinction, and reproducibility.
-6. Test recovery and archive restore, then validate the on-premises design on lifecycle cost, recoverability, performance, and staffing burden — including whether cloud distribution/backup reduces operational load without compromising recoverability.
+6. Test recovery and archive restore, then compare on-premises, cloud, and hybrid architectures on lifecycle cost, recoverability, performance, staffing, and portability (TS-01). Include the required 30-day station transport queue in every alternative and evaluate cloud processing/archive authority as well as distribution/backup.
 
 These activities should produce evidence for the requirements baseline and design reviews, not imply delivery of the full operational DMS during the funded design phase.

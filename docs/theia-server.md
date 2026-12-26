@@ -11,9 +11,11 @@ it is organized, and how it grows. Interfaces and technology choices follow
 `theia` is a long-running Python service that manages the data system: it
 receives product deliveries from stations and other producers, validates
 them against the ingestion contract, catalogs them, kicks off downstream
-processing, and makes products available to consumers. It runs at the
-Boulder site — which is both the data center and the engineering site
-(Pevtsov et al. 2022) — not at the observing stations:
+processing, and makes products available to consumers. Downstream hosting
+is open: on-premises, cloud, and hybrid placements are compared in TS-01
+(`docs/trade-studies.md`). Boulder remains the engineering/staging site;
+its role does not mandate where production DMS services run. Logical roles
+are distinct from physical hosting:
 
 - **Data-center role**: ingest, archive management, cross-instrument
   product generation, reprocessing campaigns, catalog, and the
@@ -39,8 +41,11 @@ chunked upload/API on the Stage B transport). For each delivery it:
    UUID, station ID, product type, version, timestamps, SHA-256
    checksum, size, priority tier) per the Station interface model in
    `docs/design.md`.
-2. Verifies each FITS file: checksum, FITS conformance, required header
-   keywords for the registered product type.
+2. Verifies each file's checksum and conformance to the format/metadata
+   schema registered for that product and interface. FITS arrivals require
+   FITS conformance and required header keywords; approved netCDF/HDF5
+   arrivals use their registered validators. FITS is required at community
+   output, not at every internal ingress/processing boundary (TS-03).
 3. Deduplicates by station + delivery UUID and stable per-file identities/
    checksums — retries return the recorded outcome; conflicting content
    under the same identity is rejected (DMS-03, DMS-25).
@@ -52,9 +57,10 @@ chunked upload/API on the Stage B transport). For each delivery it:
 
 ### Catalog / metadata service
 
-A database holding product records: envelope fields, FITS header
-extraction, provenance (inputs, software/config/calibration versions,
-DMS-09), quality state (DMS-08), and revision/supersession links (DMS-14).
+A database holding product records: envelope fields, format-aware metadata
+extraction (including FITS headers where applicable), provenance (inputs,
+software/config/calibration versions, DMS-09), quality state (DMS-08), and
+revision/supersession links (DMS-14).
 This is the system of record for "what exists, where it is, and where it
 came from."
 
@@ -141,10 +147,16 @@ superseded products remain discoverable.
 - Research access: discovery and retrieval API (JSON over HTTPS) with
   query by time, station/instrument, product type, version, and quality
   state (DMS-17).
+- Community scientific output is available as FITS regardless of internal
+  processing/archive encoding ([FMT-OUTPUT], DMS-16). Generate and validate
+  FITS from non-FITS products with preserved values, metadata, quality,
+  identity, and provenance; record conversion versions and budget export
+  latency/storage. Compare precomputed versus on-demand export in TS-03.
 - Browse/quicklook serving for JPEG/PNG and MP4 products.
-- Cloud tier permitted here only — final public distribution and possibly
-  backup; the authoritative archive stays on premises (see `docs/design.md`
-  hosting decision).
+- Delivery may run on premises, in the cloud, or across both, independently
+  of archive/processing placement where interfaces and objectives permit.
+  TS-01 in `docs/trade-studies.md` compares these options, including cloud
+  authoritative storage and processing; no hosting decision is assumed.
 
 ### Monitoring / operations
 
@@ -162,7 +174,7 @@ The v0.1 roadmap starts with a no-op server, then grows in order:
 
 1. No-op `theia` server + venv/pyproject + CI (sprint 2).
 2. Directory-watching ingest receiving `theia-client` deliveries;
-   manifest parsing (UUID, station ID, SHA-256, priority); FITS
+   manifest parsing (UUID, station ID, SHA-256, priority); format-aware
    validation; filesystem catalog (or SQLite). This is the seed of the
    Stage C gateway.
 3. Custody acknowledgment after durable commit; dedup by UUID; QA /

@@ -6,8 +6,11 @@ Author: Edward Hartnett, Intelligent Data Design, Inc.
 
 Theia is the proposed Data Management System (DMS) for ngGONG, the
 next-generation six-station ground-based solar observing network. This PRD
-defines what Theia must do for the project to succeed. All quantitative
-figures are estimates based on public data (see README).
+defines what Theia must do for the project to succeed. Quantitative
+figures are public-source estimates unless explicitly identified otherwise.
+The 30-day station transport queue is a meeting requirement reported by Ed
+on 2026-12-21, recorded as [MTG-QUEUE] under DMS-04 in
+`docs/high-level-reqs.md` (see also README).
 
 ## Background
 
@@ -53,10 +56,12 @@ planned for ~44 years — two Hale solar magnetic cycles (Bertello et al.
 - Scientific algorithms themselves — scientists own algorithms and
   acceptance criteria; Theia owns their integration.
 - Forecasting/space-weather prediction models — not a DMS responsibility.
-- Selecting implementation technologies in this document — FITS data
-  formats and on-premises hosting are decided (see `docs/design.md`);
-  workflow, storage technology, and deployment choices remain open
-  (`docs/high-level-reqs.md` section 6).
+- Selecting internal implementation technologies in this document —
+  internal processing/archive formats (FITS/netCDF/HDF5), on-premises/cloud/
+  hybrid hosting, workflow, storage technology, and deployment choices remain
+  open. Community scientific outputs must be available as FITS [FMT-OUTPUT];
+  that delivery requirement does not mandate FITS internally. Evaluate
+  internal choices through TS-03 and TS-01 in `docs/trade-studies.md`.
 
 ## Functional requirements
 
@@ -65,9 +70,9 @@ The authoritative candidate requirements live in
 through DES-05). Highlights by area:
 
 - **Ingestion**: versioned ingestion contracts; detection of incomplete,
-  corrupt, duplicate, and out-of-order arrivals; buffered replay after
-  outages. Per the white paper, stations may hold substantial local
-  processing and storage (>=6 months raw retention, products returned in
+  corrupt, duplicate, and out-of-order arrivals; a required 30-day station
+  transport queue and buffered replay after outages (DMS-04, [MTG-QUEUE]).
+  Per the white paper, stations may hold substantial local processing and storage (>=6 months raw retention, products returned in
   near real-time), so the custody interface must support station-side edge
   processing as well as raw transfer.
 - **Processing**: science-approved workflows with reference datasets and
@@ -76,7 +81,10 @@ through DES-05). Highlights by area:
 - **Metadata & archive**: product identifiers, provenance schema,
   retention and integrity policies, revision/supersession tracking.
 - **Discovery & delivery**: query by interval, station, product, version,
-  quality state; contracted operational delivery with observable receipt.
+  quality state; required FITS availability for community scientific outputs
+  independent of internal encoding ([FMT-OUTPUT], DMS-16); contracted
+  operational delivery with observable receipt. Validate export fidelity and
+  include export latency/resources in delivery and capacity budgets.
 - **Operations**: latency budgets per product class; workload prioritization
   so reprocessing never violates operational delivery; completeness,
   backlog, and latency visibility for operators.

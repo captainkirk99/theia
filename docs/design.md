@@ -6,16 +6,18 @@ This is a high-level architecture sketch, not a committed design. It is
 organized as four stages along the data path — station edge handoff (A),
 priority-tiered WAN transport (B), central ingestion and validation (C),
 and dual-path processing (D) — plus the catalog, archive, delivery, and
-operations services that span them. Data formats are decided (see Data
-formats); remaining technology selections are listed under Open
-decisions.
+operations services that span them. Community scientific output must be
+available as FITS; internal processing/archive formats remain open (see
+Data formats and TS-03 in `docs/trade-studies.md`). Other technology
+selections are listed under Open decisions.
 
 An architectural input from the ngGONG white paper
 (`docs/ngGONG_whitepaper.pdf`): raw ingest is ~309 GB/day per station —
 too much to backhaul continuously over modest WAN links. The design
-therefore buffers aggressively at the edge (Stage A ring buffer sized
-for multi-day outages), prioritizes the space-weather path (Stage B
-Priority 1), and treats Priority 2 full-cadence raw data as a
+therefore buffers aggressively at the edge (Stage A transport queue sized
+for the required 30 days of station data, DMS-04), prioritizes the
+space-weather path (Stage B Priority 1), and treats Priority 2
+full-cadence raw data as a
 drain-as-bandwidth-allows stream, with the white paper's physical
 disk-shipment model retained as the degraded-mode fallback.
 
@@ -49,12 +51,17 @@ Stations (6 + 1 eng.)                                   Data center
 
 - **Explicit data contract.** Station acquisition/HLS writes raw frames
   plus instrument/pointing telemetry into a staging directory using the
-  stable envelope schema (see Station interface model): FITS files with
-  immutable UUIDs, observation timestamps, station ID, and SHA-256
-  checksums in a JSON manifest (DMS-02).
+  stable envelope schema (see Station interface model): registered-format
+  product files with immutable UUIDs, observation timestamps, station ID,
+  and SHA-256 checksums in a JSON manifest (DMS-02).
 - **Local ring buffer (store-and-forward).** An edge ingestion agent at
-  each station maintains a persistent disk-backed queue sized for 3–7
-  days of raw data, covering multi-day network outages (DMS-04).
+  each station maintains a persistent disk-backed transport queue sized
+  for 30 days of data at the allocated station data rate (DMS-04).
+  This is a meeting requirement reported by Ed on 2026-12-21, not a
+  public-source estimate; see [MTG-QUEUE] in `docs/high-level-reqs.md`.
+  Byte capacity, overhead, and growth margins must be derived from the
+  approved product inventory and rates. The 30-day transport queue is
+  distinct from the white paper's ≥6-month station raw-retention model.
 - **Custody transfer.** A file becomes eligible for local eviction only
   after the central ingestion gateway verifies its checksum and commits
   it to durable storage — custody semantics per DMS-02/DMS-04.
@@ -285,12 +292,14 @@ variable product catalog.
 
 - A product-type registry — a versioned, machine-readable catalog (not
   ICD prose) where registering a new product records its type name,
-  FITS structure, required extra header keywords, level, and cadence.
+  supported internal encodings, format-specific structure/metadata, required
+  community FITS representation/export mapping, level, and cadence.
   New or revised products are new registry entries, not contract
   revisions.
-- Science metadata beyond the envelope lives inside FITS headers
-  (self-describing files, GONG/SOLIS precedent); a small JSON manifest
-  per delivery lists files + envelope fields.
+- Science metadata beyond the envelope uses each registered format's
+  metadata model (e.g., FITS headers or netCDF/HDF5 attributes/datasets).
+  Define a validated mapping into community FITS headers/tables; a small
+  JSON manifest per delivery lists files + envelope fields.
 - Consumers bind to product type + version; revised products ship as
   `type-vN+1` alongside `vN` under a semver-style compatibility policy.
 
@@ -299,40 +308,58 @@ the Boulder engineering site, then promoted to production stations —
 matching the site's chartered role in testing operational performance,
 calibration schemes, and upgrades (Pevtsov et al. 2022).
 
-## Data formats (decided)
+## Data formats (internal choices open; community FITS output required)
 
-- **FITS** for all image data and spectra — raw frames, calibrated
-  images, magnetograms, Dopplergrams, intensity maps, coronagraph
-  products, synoptic/heliographic/far-side maps, and Sun-as-a-star
-  spectra. This matches every relevant precedent: GONG (incl. SWPC
-  near-real-time delivery, gzip/fpack compressed), SOLIS/VSM and ISS,
-  SDO/HMI, and MLSO K-Cor/CoMP/UCoMP.
+- **Community scientific output must be available as FITS.** Images,
+  spectra, maps, and scientific tables released to the community require
+  FITS representations with the applicable metadata and provenance.
+  Requirement source: [FMT-OUTPUT] in `docs/high-level-reqs.md`.
+  FITS familiarity and GONG/SOLIS/SDO-HMI/MLSO interoperability remain
+  important; compression and packaging must satisfy consumer contracts.
+- **FITS is not required for internal processing or storage.** Station
+  handoff encodings, intermediate arrays/files, processing APIs, and
+  authoritative archive encodings remain design choices. TS-03 compares
+  FITS, netCDF-4/HDF5, direct HDF5, and mixed-format paths; the ICD/registry
+  must identify the encodings actually supported. Community FITS output
+  remains mandatory whichever internal representation is chosen.
+- **Validate the publication boundary.** A non-FITS internal path must
+  generate valid FITS output, preserving scientific values, units, time/
+  coordinate conventions, quality state, identity, and provenance. Record
+  conversion software/configuration and validate with independent FITS
+  readers. Account for export CPU/I/O, storage, compression, transmission,
+  and conversion failures in delivery budgets. Precomputed versus on-demand
+  FITS export is a trade choice, not permission to omit FITS output.
 - **Plain-text time series** (CSV or whitespace tables) for derived
   scalar index products, e.g. Ca II K 1-angstrom emission index records
-  (SOLIS ISS precedent), alongside FITS binary tables where tabular
-  structure matters.
+  (SOLIS ISS precedent), as additional representations alongside the
+  required FITS scientific-table output.
 - **JPEG/PNG quicklooks and MP4 movies** for browse products
   (GONG/SOLIS/MLSO precedent); these are derived products, not archive
   formats.
 - **JSON over HTTP(S)** for delivery manifests, the metadata/discovery
   API, and machine-readable service interfaces.
 - Physical transfer media for station bulk raw data remain a permitted
-  degraded-mode fallback for Priority 2 (the white paper's
-  disk-shipping model), format still FITS.
+  degraded-mode fallback for Priority 2 (the white paper's disk-shipping
+  model). Media carry the registered transfer encoding; community FITS
+  export is required regardless of that internal encoding.
 
-## Hosting and ownership (decided)
+## Hosting and ownership (open)
 
-- **On-premises processing everywhere.** Stations run the Stage A edge
-  buffer on their own hardware; the data center runs its own ingest,
-  archive, and processing hardware. No cloud compute or storage for
-  production data processing.
-- **Cloud permitted only for final distribution and possibly backup** —
-  e.g., a public-facing delivery tier or an off-site backup replica,
-  never the authoritative archive or processing path.
-- **Everyone owns their own computers and disks.** Each site/subsystem
-  (stations, data center, consumer-facing services) procures and
-  operates its own hardware; Theia does not assume a centrally managed
-  shared compute platform.
+- **Compare on-premises, cloud, and hybrid architectures.** Processing,
+  authoritative archive, catalog, distribution, and recovery placement
+  remain open. Cloud is not restricted to distribution or backup.
+- **Retain required station buffering in every alternative.** Each station
+  needs the 30-day transport queue (DMS-04), regardless of downstream
+  hosting. Product-level edge versus downstream computation is a separate
+  choice from who hosts the downstream services.
+- **Agree ownership and operations with infrastructure owners.** Local
+  hardware ownership, shared institutional services, cloud contracts,
+  support, and operational responsibilities are not predetermined.
+- **Use TS-01 evidence to select placement.** See `docs/trade-studies.md`
+  for alternatives, capacity/cost models, benchmark scenarios, and decision
+  gates. The data-center boxes in this sketch describe logical downstream
+  services, not a mandatory physical host. Compare latency, connectivity,
+  custody, recovery, lifecycle cost, staffing, controls, and provider exit.
 
 ## Open decisions
 
@@ -342,8 +369,9 @@ The following are explicitly *not* decided here:
   transfer, or S3 multipart over WAN) and its resumption semantics.
 - Transport substrate at stations: staging directory (per current
   `theia-client` model) vs. a local message queue.
-- Ring-buffer sizing within the 3–7 day range per site, and when
-  disk-shipment fallback preempts WAN backlog drain.
+- Byte capacity, storage layout, and margins to meet the required 30-day
+  transport queue per station (DMS-04), and when disk-shipment fallback
+  preempts WAN backlog drain. Queue duration itself is not an open decision.
 - Which products are computed at stations vs. centrally (the Stage D
   real-time path assumes Priority 1 summaries come from station-side
   quick-look pipelines).

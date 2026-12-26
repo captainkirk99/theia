@@ -96,13 +96,25 @@ to the data center. See `docs/instruments.md`.
 
 ## Caveats
 
-All quantitative figures (cadences, volumes, capacities) in these docs are
-estimates derived from public sources — the NSO ngGONG page, the job ad, and
-GONG/SOLIS analogs. No internal project data is available. Data formats are
-decided: FITS for all image data and spectra (gzip/fpack compression),
-plain-text derived time series, JPEG/PNG + MP4 browse products, JSON API
-metadata. Hosting is decided: on-premises processing everywhere — stations
-run their own processing/storage per the white-paper edge model and every
-site owns its own computers and disks; cloud only for final distribution or
-backup. Workflow engine, storage technology, and deployment platform remain
-open.
+Quantitative figures (cadences, volumes, capacities) are public-source
+estimates unless identified otherwise. The station transport queue must
+hold 30 days of data at allocated station rates: this is a meeting
+requirement reported by Ed on 2026-12-21 ([MTG-QUEUE], DMS-04 in
+`docs/high-level-reqs.md`), not a sizing estimate. Keep it separate from the
+white paper's ≥6-month local raw-retention model.
+
+FITS is required for community scientific output, not for internal
+processing or storage ([FMT-OUTPUT], DMS-16). Internal FITS/netCDF/HDF5
+representations and station handoff encodings remain choices in TS-03 of
+`docs/trade-studies.md`; non-FITS paths must provide validated FITS output
+with scientific metadata/provenance and include export cost/latency.
+Plain-text time series, JPEG/PNG + MP4 browse products, and JSON metadata
+are additional interfaces, not substitutes for required scientific FITS.
+
+Hosting is open: TS-01 compares on-premises, cloud, and hybrid processing,
+authoritative archive, catalog, delivery, and recovery, retaining the
+30-day local station queue in every case. Cloud is not restricted to
+backup/distribution; ownership and support must be agreed with
+infrastructure owners. Workflow engine, storage technology, and deployment
+platform also remain open. Study effort estimates assume AI-assisted
+coding with human validation; no benchmark outcomes are implied.

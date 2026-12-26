@@ -8,6 +8,16 @@ conceptual — technology selections marked *open* in `docs/design.md` are
 shown as contracts, not implementations. Requirement IDs (DMS-xx) match
 `docs/high-level-reqs.md`.
 
+Hosting remains open under TS-01 in `docs/trade-studies.md`. Server/data-center
+boxes show logical roles, not mandatory Boulder/on-premises placement.
+Cloud may host processing and the authoritative archive, not just delivery
+or backup. Station transport queues remain local and hold 30 days of data.
+Internal processing/storage formats remain open (TS-03); community scientific
+outputs must be available as FITS ([FMT-OUTPUT], DMS-16). FITS export and
+validation belong to publication/delivery, even when internal files use
+netCDF/HDF5. Diagram product files and validators are format-aware, not
+FITS-only ingress constraints.
+
 ## 1. Station client architecture (Stage A — per observing site)
 
 One instance of this stack runs at each of the six observing stations
@@ -19,7 +29,7 @@ configured for staging (see "Station interface model" in `docs/design.md`).
 
 ```mermaid
 flowchart TB
-    subgraph SITE["Observing station site (own hardware, on-premises)"]
+    subgraph SITE["Observing station site (local edge buffer)"]
         subgraph INSTR["Instruments (allocation varies by site)"]
             DG["Dopplergraph<br/>all 7 sites — 60 s cadence<br/>(30 s proposed), ~173 GB/day"]
             VSM["Vector spectromagnetograph<br/>4 of 7 — 30 min cadence, ~31 GB/day"]
@@ -33,12 +43,12 @@ flowchart TB
             QP["Station pipelines<br/>calibration + quick-look<br/>space-weather products (NRT)"]
         end
 
-        STAGE["Staging directory<br/>FITS + JSON manifest<br/>(HLS ↔ DMS custody boundary, DMS-02)"]
+        STAGE["Staging directory<br/>Products + JSON manifest<br/>(HLS ↔ DMS custody boundary, DMS-02)"]
 
         subgraph DMS["Theia edge (DMS-owned)"]
             CLI["theia-client CLI<br/>· collect envelope metadata<br/>· SHA-256 + byte sizes<br/>· build manifest<br/>· atomic temp-dir + rename"]
             AGENT["Edge ingestion agent<br/>supervises sends / retries<br/>(owns durable attempt budget)"]
-            RB[("Ring buffer<br/>persistent disk queue<br/>3–7 days raw (DMS-04)")]
+            RB[("Ring buffer<br/>persistent disk queue<br/>30 days raw (DMS-04)")]
             CB["Circuit breaker<br/>per-destination"]
             LDLQ[("Local DLQ / quarantine<br/>permanent rejects +<br/>exhausted retries")]
             WM["Disk watermarks<br/>high/low pause-resume<br/>+ operator alerts"]
@@ -63,6 +73,10 @@ flowchart TB
 
 Key contracts at the station:
 
+- **Transport queue:** 30 days of data at the allocated station data rate
+  (DMS-04; [MTG-QUEUE], meeting requirement reported by Ed on 2026-12-21).
+  This is distinct from the white paper's ≥6-month station raw-retention model.
+
 - **Envelope schema (versioned, ICD):** delivery UUID, station ID,
   instrument, product type + version, processing level, observation/
   processing/publication times, priority tier (P1/P2), quality state,
@@ -77,7 +91,7 @@ Key contracts at the station:
 - **Backpressure:** bounded queued bytes and concurrent sends; honors
   server overload/retry guidance; P2 drains pause before consuming
   reserved P1 capacity.
-- **Client stays dumb about science:** product-type/FITS validation is
+- **Client stays dumb about science:** format/product-specific validation is
   the server's job against the product registry.
 - **No `theia` server at stations** — station pipelines are owned by
   acquisition/HLS and deliver with `theia-client`.
@@ -105,7 +119,7 @@ flowchart TB
     subgraph THEIA["theia server"]
         subgraph GW["Stage C ingestion gateway"]
             MAN["Manifest + envelope<br/>validation (schema version)"]
-            FITS["FITS validation<br/>checksum · conformance ·<br/>registry-required keywords"]
+            FITS["Format validation<br/>checksum · conformance ·<br/>registry-required metadata"]
             DD["Dedup / idempotency<br/>station + delivery UUID<br/>per-file identities (DMS-25)"]
             QA["QA + completeness<br/>header checks · cadence gaps ·<br/>sensor-health flags (DMS-10)"]
         end
@@ -138,7 +152,7 @@ flowchart TB
     subgraph OUT["Consumers"]
         OPS["Operational space-weather<br/>NOAA SWPC · USAF 557th ·<br/>NASA CCMC · UK Met Office · NICT"]
         RES["Research community<br/>portal + programmatic access"]
-        CLD["Cloud tier (permitted here only)<br/>public distribution + possible backup<br/>— never authoritative archive"]
+        CLD["Optional delivery/backup tier<br/>hosting evaluated in TS-01<br/>archive/compute placement also open"]
     end
 
     P1 & P2 & MEDIA --> MAN --> FITS --> DD --> QA
@@ -163,7 +177,7 @@ flowchart TB
 
 Server responsibilities in order of the data path:
 
-1. **Ingest:** verify envelope + FITS, deduplicate, QA, commit raw to
+1. **Ingest:** verify envelope + registered-format products, deduplicate, QA, commit raw to
    WORM *before* custody ACK — unacknowledged deliveries stay the
    sender's problem.
 2. **Dispatch:** outbox emits durable events; P1 triggers real-time
@@ -175,8 +189,8 @@ Server responsibilities in order of the data path:
    (inputs + software/config/calibration versions + output revision);
    late data → traceable revisions, never silent replacement (DMS-25).
 4. **Serve:** NRT push to the five named operational consumers;
-   discovery API + browse for research users; cloud allowed only at
-   this outermost distribution/backup tier.
+   discovery API + browse for research users. Distribution may be hosted
+   separately from processing/archive; all placements remain open in TS-01.
 5. **Operate:** completeness dashboard distinguishes observing gaps
    from ingestion/processing/delivery failures; queue depth, DLQ
    arrivals, breaker state, and reconciliation gaps are all exposed
@@ -190,7 +204,7 @@ Server responsibilities in order of the data path:
 %%{init: {'themeVariables': {'fontSize': '18px'}}}%%
 flowchart TB
     subgraph NET["Observing network — 6 sites"]
-        STN["Big Bear · Mauna Loa · Learmonth<br/>Udaipur/Ladakh · Teide · Cerro Tololo<br/><br/>per site: instruments → HLS pipelines →<br/>edge ring buffer (3–7 days) + theia-client"]
+        STN["Big Bear · Mauna Loa · Learmonth<br/>Udaipur/Ladakh · Teide · Cerro Tololo<br/><br/>per site: instruments → HLS pipelines →<br/>edge ring buffer (30 days) + theia-client"]
     end
 
     subgraph WAN["Stage B — WAN transport"]
@@ -203,7 +217,7 @@ flowchart TB
         GW["ingestion gateway<br/>dedup · QA · WORM archive"]
         DP["real-time + batch processing<br/>merged / synoptic / far-side /<br/>heliographic products"]
         CAT[("catalog<br/>+ provenance")]
-        ARC[("on-prem archive")]
+        ARC[("archive (host TBD)")]
         GW --> DP --> CAT
         GW --> ARC
     end
@@ -243,9 +257,9 @@ System-level notes:
   staging directory — station-internal processing is out of DMS scope;
   telescope control and forecasting-model creation are not DMS
   responsibilities.
-- **Hosting:** everything on-premises — each site and the data center
-  own their own computers and disks; cloud only for final distribution
-  or backup.
+- **Hosting:** on-premises, cloud, and hybrid processing/archive/catalog/
+  delivery/recovery are alternatives in TS-01; ownership and support are
+  open. Every alternative retains the required 30-day station transport queue.
 - **Operations split:** ~65% research / ~35% space-weather operations;
   GONG is NOAA-designated national critical infrastructure, so the P1
   path is protected first under every overload rule.

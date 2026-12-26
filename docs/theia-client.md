@@ -41,8 +41,9 @@ theia-client send --manifest delivery-2026-12-03.json --dir /outgoing/products/
    intended destination (station or data-center endpoint).
 2. **Packages the delivery**: computes SHA-256 checksums and byte sizes,
    builds a JSON manifest listing the files with their envelope fields,
-   and writes manifest + FITS files to the drop directory — atomically
-   (temp dir + rename) so the server never sees a partial delivery. The
+   and writes manifest + registered-format product files to the drop
+   directory atomically (temp dir + rename), so the server never sees a
+   partial delivery. The
    same manifest is the unit the station ring buffer holds during a WAN
    outage (Stage A store-and-forward).
 3. **Reports the result**: exit status and a short receipt once the
@@ -56,9 +57,11 @@ theia-client send --manifest delivery-2026-12-03.json --dir /outgoing/products/
    fresh UUID for each attempt would defeat idempotency. An identical retry
    returns the original outcome; conflicting content under the same identity
    is a permanent error, not an overwrite.
-4. **Stays dumb about science**: it does not validate FITS content or
-   product-type-specific keywords beyond what the manifest declares —
-   that validation is the server's job against the product registry.
+4. **Stays dumb about science**: it does not validate scientific content
+   or format/product-specific metadata beyond what the manifest declares —
+   that validation is the server's job against the product registry. The
+   FITS filename above is an example, not an internal format mandate;
+   supported ingress encodings are defined by the ICD/registry (TS-03).
 
 ## Failure handling and compatibility contract
 
@@ -98,9 +101,11 @@ DMS-32).
   cron, scripts, or a pipeline's "delivery" step.
 - The drop-directory mode may use sshfs/NFS/local disk only where the
   required atomic rename and durability semantics have been verified.
-  Network-partition recovery requires a persistent producer-side buffer
-  (DMS-04), stable identities, and bounded retries; a remote mount alone
-  is not an outage buffer.
+  Network-partition recovery requires a persistent producer-side transport
+  queue sized for 30 days of station data (DMS-04; meeting-reported
+  [MTG-QUEUE] in `docs/high-level-reqs.md`), stable identities, and bounded
+  retries; a remote mount alone is not an outage buffer. This queue is
+  distinct from the white paper's ≥6-month station raw-retention model.
 - It is deliberately symmetric with the server's ingestion component:
   whatever the envelope requires, the client must be able to express —
   no hidden fields. When the envelope is versioned, the client advertises

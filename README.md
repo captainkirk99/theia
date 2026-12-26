@@ -8,7 +8,7 @@ skeleton implementation provides them.
 
 Theia is a proposed data management system for ngGONG, supporting multi-station solar data ingestion, calibration workflows, provenance, archival, and near-real-time delivery for research and space-weather applications. Theia is a Python-based, free and open-source system.
 
-All quantitative figures in this repository's documents (cadences, data volumes, capacities) are estimates based on public data; no internal project numbers are available.
+Quantitative figures in this repository's documents (cadences, data volumes, capacities) are public-source estimates unless explicitly identified otherwise. The **30-day station transport queue** is a meeting requirement reported by Ed on 2026-12-21, not an estimate; see [DMS-04 and evidence MTG-QUEUE](docs/high-level-reqs.md). The meeting date and formal approval reference have not been supplied.
 
 ## Documentation
 

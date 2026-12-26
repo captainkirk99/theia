@@ -1,5 +1,29 @@
 # Path to Conceptual Design Review (CoDR)
 
+## Six-month path to CDR: January–July 2027
+
+- **Goal:** review-ready in June; Conceptual Design Review in July (proposed, not confirmed).
+- **Runway:** January–June preparation; assumed start January 15. Confirm submission deadline in January.
+- **Scope:** conceptual design and feasibility evidence—not a production DMS.
+
+| Month (2027) | Tasks | Exit deliverables |
+| --- | --- | --- |
+| **Jan (from 15th)** | • Assess inherited design and gaps.<br>• Meet stakeholders and operators.<br>• Confirm scope, dates, owners, and resources. | Gap assessment; risk register; agreed review checklist and schedule. |
+| **Feb** | • Draft PBS, DRD, ICDs, and metadata model.<br>• Allocate latency, retention, and recovery targets.<br>• Start prototypes and technology trades. | Draft requirements/interfaces; benchmark plan and acceptance criteria. |
+| **Mar** | • Baseline requirements and boundaries.<br>• Agree science workflows and test datasets.<br>• Benchmark an end-to-end product path. | PBS/DRD baseline; first subsystem specs; initial latency/capacity results. |
+| **Apr** | • Consolidate architecture.<br>• Test outages, replay, backlog, and concurrent reprocessing.<br>• Compare technologies; draft operations/security design. | Design draft; benchmark margins; trade recommendations; initial costs. |
+| **May** | • Close high-risk gaps.<br>• Obtain science/interface agreement.<br>• Record decisions or PDR deferrals; reconcile artifacts. | Complete package draft; ICD status; cost, schedule, procurement, and PDR plans. |
+| **Jun** | • Hold dry-run review; disposition findings.<br>• Audit traceability and consistency.<br>• Freeze, submit, and rehearse by agreed deadlines. | Controlled review package; readiness decision; owned residual risks. |
+| **Jul** | • Present at CDR.<br>• Assign findings and closure dates.<br>• Update baseline and Summer 2028 PDR plan. | Board decision; action register; agreed closure/PDR plan. |
+
+**Throughout**
+- Run interface negotiations and benchmarks in parallel from February.
+- Scientists own algorithms/acceptance; DMS owns integration; manager owns priorities/resources.
+- Keep risks, estimates, decisions, and traceability current.
+- Validate assumptions: ~309 GB/day and ~10 TB/month are **per site**; instrument complements vary.
+- Apply the required 30-day station transport queue (DMS-04; [MTG-QUEUE] in `docs/high-level-reqs.md`, meeting requirement reported by Ed on 2026-12-21). Size bytes and margins against station rates; distinguish this queue from assumed ≥6-month station raw retention and confirm custody boundaries.
+- Use `docs/dsa`, `docs/high-level-reqs.md`, `docs/design.md`, `docs/instruments.md`, `docs/prd.md`, and `docs/roadmap.md` as inputs; candidate figures need confirmation.
+
 Target: **Summer 2027** (ngGONG project milestone; per `docs/dsa` the DMS must
 "deliver a coherent conceptual design for Conceptual Design Review in Summer
 2027"). Preliminary Design Review follows in Summer 2028; the funded design
@@ -98,8 +122,10 @@ Open decisions (per `docs/design.md` §"Open decisions" and `docs/dsa`):
 
 - Workflow engine / orchestration (event-driven vs. batch per stage).
 - Storage technology for archive and station buffers.
-- Deployment platform details within the decided on-premises model
-  (stations process locally; cloud only for distribution/backup).
+- On-premises/cloud/hybrid placement and deployment platform (TS-01 in
+  `docs/trade-studies.md`), including processing, authoritative archive,
+  catalog, delivery, recovery, and agreed ownership/support. Every
+  alternative retains the required 30-day station transport queue.
 - For each: alternatives, criteria (scientific, performance, cost,
   operational), analysis/prototype evidence, decision record.
 - Environments plan: dev/test/ops supporting pipeline evolution and
@@ -176,9 +202,11 @@ Specific work:
   `docs/high-level-reqs.md` into measurable, verifiable statements with
   verification method (inspection/analysis/test/demonstration) for each.
 - **Close the open values.** Get decisions on the numbers in
-  high-level-reqs §4: NRT latency SLA per product, station buffer retention
-  (>=6 months assumption), delivery completeness thresholds, reprocessing
-  turnaround expectations. Each needs a stakeholder with authority to decide.
+  high-level-reqs §4: NRT latency SLA per product, station raw retention
+  (>=6 months white-paper assumption, separate from the required 30-day
+  transport queue), delivery completeness thresholds, reprocessing
+  turnaround expectations. Each open value needs a stakeholder with authority
+  to decide; carry the reported queue duration into the controlled baseline.
 - **Build the PBS.** Decompose along the stages in `docs/design.md`:
   station edge buffer/handoff, transport, ingestion gateway, processing
   (NRT + batch paths), archive/preservation, metadata & provenance catalog,
@@ -193,11 +221,13 @@ Specific work:
   and buffer purge authorization. Circulate for comment — negotiation is
   slow, so drafts go out early even if imperfect.
 - **Metadata & provenance model v0.** Data contracts, product schema
-  approach (FITS headers + JSON sidecars per the decided formats), provenance
-  granularity decisions.
+  approach (registered internal-format metadata + JSON manifests, mapped
+  to required community FITS headers/tables), provenance granularity, and
+  validated export contracts; internal FITS/netCDF/HDF5 choices remain open.
 - **Start WS5 prototypes.** Instrument candidates: transport over a
   throttled/dropped link, ingest validation throughput on representative
-  FITS volumes, custody ledger mechanics. Define what each prototype must
+  FITS/netCDF/HDF5 inputs and required community FITS export, custody ledger
+  mechanics. Define what each prototype must
   demonstrate and the margin it must show.
 - **Begin trade-study framing (WS6).** List alternatives and evaluation
   criteria for workflow engine, storage technology, deployment platform —
@@ -228,11 +258,12 @@ Specific work:
 - **Trade studies decided (WS6).** Complete analysis + prototype evidence
   for workflow orchestration (event-driven vs. batch per stage —
   `docs/design.md` §Event-driven vs. batch), storage technology, and
-  deployment platform within the on-premises model. Each decision recorded
-  with alternatives considered and rationale.
+  deployment platform across on-premises, cloud, and hybrid hosting (TS-01).
+  Each decision records alternatives, measured evidence, cost sensitivities,
+  ownership/support, and rationale; no downstream placement is preselected.
 - **Benchmark results (WS5).** Report measured margins: NRT delivery under
   degraded bandwidth, backlog drain time after multi-hour/days outages,
-  ingest validation throughput vs. the ~10 TB/month aggregate figure,
+  ingest validation throughput vs. the ~10 TB/month/site planning figure,
   checksum/custody overhead. Where margins are thin, feed requirements back
   to WS2 — this is expected and healthy.
 - **Ops & reliability design (WS7).** Availability targets per service,
