@@ -4,7 +4,30 @@ Theia is a proposed data management system for ngGONG, supporting multi-station 
 
 ## Version 1.0
 
+## Version 0.6
+AI!
+
+### Sprint 1 - How Can AI Help?
+- Summaries and reporting.
+- Interactive status and debugging of system.
+- What else?
+
 ## Version 0.5
+Databases!
+
+### Sprint 1 - SQLite
+- Add SQLite to the project.
+- Write init code to create a database for this app.
+- On startup, the theia-server should create the database if it does not exist, or connect to it, if it exists.
+- The databse should have tables: sites, products, what else?
+- Create the tables but table design and contents will be in the next sprint.
+- This must be accomondated in the CI.
+
+### Sprint 2 - Tables and Fields
+- We need fields for all these tables.
+- Some fields, like site names, we can fill at initialization.
+- We will fill up the product fields and some others with fake data for demo purposes.
+
 
 ## Version 0.1
 Get ready for development of Theia system.
@@ -24,4 +47,10 @@ Get ready for development of Theia system.
 - pytest suite under `test/` plus a GitHub Actions workflow (ubuntu-latest × Python 3.11–3.13) running tests and entry-point smoke checks.
 - Out of scope: real ingestion, delivery, manifests, FITS validation, network endpoints.
 - Plan: [docs/plan/v0.1-sprint2-infrastructure.md](plan/v0.1-sprint2-infrastructure.md)
+
+### Sprint 3 - Two Latencies
+- Two competing latency classes: Near-real-time space-weather products (strict minute-level SLAs for NOAA SWPC / operational consumers) vs. full-cadence calibrated science data (high volume, tolerant of hours-long delays during bad links).
+- Asymmetric, unreliable WAN links: Remote international sites suffer intermittent drops, bandwidth throttling, and solar handoffs (as the Sun sets at one longitude and rises at the next, two or three stations overlap).
+- Zero data loss mandate: Station storage is finite, so data custody must be explicitly tracked via checksums and acknowledgments before local buffers are purged.
+
 

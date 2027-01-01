@@ -9,7 +9,7 @@ import sys
 
 from theia import __version__
 
-_ENVELOPE_FLAGS = ["--product-type", "--product-version", "--site",
+_ENVELOPE_FLAGS = ["--station", "--product-type", "--product-version",
                    "--instrument", "--obs-time", "--quality"]
 
 
@@ -23,6 +23,9 @@ def _build_parser():
     sub = parser.add_subparsers(dest="command")
 
     send = sub.add_parser("send", help="send a product delivery")
+    send.add_argument("--uuid",
+                      help="delivery UUID (generated if not given)")
+    send.add_argument("--station", help="station ID, e.g. ml")
     send.add_argument("--product-type")
     send.add_argument("--product-version", type=int)
     send.add_argument("--site")
@@ -30,6 +33,9 @@ def _build_parser():
     send.add_argument("--obs-time",
                       help="observation time, e.g. 2026-12-03T14:22:00Z")
     send.add_argument("--quality")
+    send.add_argument("--priority", choices=["p1", "p2"], default="p2",
+                      help="P1 space-weather fast path or P2 bulk "
+                           "(default: p2)")
     send.add_argument("--manifest", metavar="JSON",
                       help="manifest describing a batch delivery")
     send.add_argument("--dir", metavar="PATH",
@@ -63,8 +69,10 @@ def main():
         else:
             print(f"theia-client: would send "
                   f"{args.product_type} v{args.product_version} "
-                  f"from {args.site}/{args.instrument} "
+                  f"from {args.station}/{args.instrument} "
                   f"obs={args.obs_time} quality={args.quality} "
+                  f"priority={args.priority} "
+                  f"uuid={args.uuid or 'generated'} "
                   f"files={args.files}")
         sys.exit(0)
 

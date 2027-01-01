@@ -28,7 +28,7 @@ Helio2024 papers listed in the README. All figures are planning estimates.
 
 ## Candidate instrument table
 
-| Instrument | Observation type | Sites | Assumed format | Cadence | Detector | Spectral detail | Est. daily volume |
+| Instrument | Observation type | Sites | Community output format | Cadence | Detector | Spectral detail | Est. daily volume |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Dopplergraph (filter-based, e.g. Fabry-Perot) | Full-disk Doppler velocity for helioseismology and far-side mapping | All 7 | FITS | 60 s (2019); 30 s proposed (Tripathy 2022) | 2048x2048; 4k for 1 arc-sec synoptic work | >=3 lines (Ni I 676.8, Fe I 617.3, plus a Lande g=0 line such as Fe I 709.0/553.4 nm; Ca II 854.2 nm candidate for chromosphere), 10 samples/line | ~173 GB (60 s, 16-bit) |
 | Vector spectromagnetograph (VSM, spectrograph-based) | Full-disk vector magnetic field, photosphere and chromosphere (multi-height) | 4 of 7 | FITS | 1 image / 30 min (slower cadence acceptable per Tripathy 2022) | 2048x2048 | >=2 lines (Fe I 1564.8 nm photospheric, He I 1083.0 nm chromospheric), 20 samples/line | ~31 GB |
@@ -62,6 +62,11 @@ volume than raw data.
   space-weather products and return those in near real-time; raw data
   accumulates at ~10 TB/month and is retained at the site for at least six
   months, then discarded or physically shipped to the data center.
+- Separate current transport requirement: each station's transport queue
+  must hold 30 days of data at the allocated station data rate (DMS-04;
+  [MTG-QUEUE] in `docs/high-level-reqs.md`, meeting requirement reported by
+  Ed on 2026-12-21). This does not replace or establish approval of the
+  white paper's ≥6-month raw-retention model above.
 - Rationale: at ~8 Mbit/s (2019 average internet speed), one day of raw data
   takes ~3.5 days to return — an unbounded backlog.
 
@@ -93,10 +98,14 @@ volume than raw data.
   estimate, 65% research / 35% operations split, GONG end-of-life ~FY2030,
   ~44-year operational lifetime (Bertello et al. 2022).
 - Companion Helio2024 papers in `docs/` — observational requirements above.
-- FITS is the decided format for all image data, spectra, and map products
-  (see `docs/design.md`), matching GONG/SOLIS/SDO-HMI/MLSO practice;
-  derived scalar time series also distributed as plain text, browse
-  products as JPEG/PNG and MP4.
+- FITS is required for community scientific output, not for internal
+  processing or storage ([FMT-OUTPUT] in `docs/high-level-reqs.md`). The
+  instrument table's FITS entries describe community output representations,
+  not mandated acquisition, handoff, processing, or archive encodings.
+  TS-03 evaluates internal FITS/netCDF/HDF5 choices and FITS export costs.
+  Derived scalar time series may also be distributed as plain text, and
+  browse products as JPEG/PNG and MP4; these do not replace required
+  scientific FITS output. See `docs/design.md`.
 - Operational consumers named across the papers: NOAA SWPC, USAF 557th
   Weather Wing, UK Met Office, Japan's NICT, NASA CCMC. GONG is designated
   by NOAA as national critical infrastructure for operational space weather.

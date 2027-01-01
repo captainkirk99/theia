@@ -56,14 +56,33 @@ budget, from observation time through availability at the delivery
 boundary (requirement DMS-20). Specific deadlines are being allocated
 during the design phase.
 
+### How does data get from remote stations to the data center?
+
+Two priority streams over the WAN: P1 carries the compact
+near-real-time space-weather products; P2 carries full-cadence raw
+data, which drains as bandwidth allows. At the 2019 baseline volume
+(~309 GB/day/site) a full-rate P2 stream needs ~29 Mbps sustained —
+more than many remote-site links deliver — so the design assumes
+terrestrial primary links plus satellite backup (e.g., a single
+Starlink Business dish per site at ~$55/month keeps P1 alive during
+ISP outages; bonded dishes can carry near-full rate where no diverse
+terrestrial link exists). Physical media shipment remains the fallback
+for bulk raw data — GONG shipped tapes to headquarters until 2012. See
+`docs/design.md` Stage B and `docs/starlink.md`.
+
 ### What happens when a station loses connectivity?
 
-Stations carry substantial local processing and storage — the ngGONG white
-paper calls for at least six months of raw-data retention at each site, with
-derived products returned in near real-time and raw data later discarded or
-physically shipped to the data center. Theia supports delayed-arrival
-recovery with buffering and replay across the custody boundary (DMS-04).
-Live operational products remain prioritized while backlogs drain (DMS-22).
+Each station runs a disk-backed ring buffer (Stage A in `docs/design.md`)
+sized to hold 30 days of data at the allocated station data rate
+(DMS-04; meeting requirement reported by Ed on 2026-12-21, recorded as
+[MTG-QUEUE] in `docs/high-level-reqs.md`). This transport queue is separate
+from the white paper's ≥6-month station raw-retention model. When
+connectivity returns, live space-weather frames preempt backlog drains so operational latency never degrades while history
+catches up (DMS-22). Because the backup link is sized for P1, a
+terrestrial ISP outage need not become a connectivity loss for
+operational consumers at all. For longer outages, bulk raw data can
+still be physically shipped to the data center, per the ngGONG white
+paper model.
 
 ### How is data quality handled?
 
@@ -88,10 +107,14 @@ section 4).
 
 ### What format is the data in?
 
-FITS — for all image data, spectra, and map products, matching GONG,
-SOLIS, SDO/HMI, and MLSO practice, with gzip/fpack compression as used in
-today's SWPC deliveries. Derived scalar time series are also distributed as
-plain text, and browse products as JPEG/PNG and MP4 (see `docs/design.md`).
+Community scientific outputs must be available as FITS, including images,
+spectra, maps, and scientific tables. FITS is not mandated for internal
+processing or storage: TS-03 compares FITS, netCDF, HDF5, and mixed-format
+paths, including validated FITS export and its cost/latency. Compression and
+packaging must meet consumer contracts. Derived scalar time series may also
+be distributed as plain text, browse products as JPEG/PNG and MP4, and
+service metadata as JSON; these are not substitutes for required scientific
+FITS output. See `docs/design.md` and [FMT-OUTPUT] in `docs/high-level-reqs.md`.
 
 ### Is Theia open source?
 
@@ -108,11 +131,13 @@ detectors. See `docs/instruments.md`.
 
 ### Where does Theia run?
 
-On premises everywhere. Stations run their own processing and storage (per
-the ngGONG white paper's edge model), the data center runs its own ingest,
-archive, and processing hardware, and every site/subsystem owns its own
-computers and disks. Cloud use is limited to final public distribution and
-possibly backup — never the production processing path or authoritative
-archive. The design covers seven sites: six observing stations plus the
-Boulder engineering site used for operational and calibration testing
-(Pevtsov et al. 2022).
+Hosting placement is open. TS-01 in `docs/trade-studies.md` compares
+on-premises, cloud, and hybrid processing, authoritative archive, catalog,
+distribution, and recovery. All alternatives retain the required 30-day
+station transport queue. Ownership and support arrangements must be agreed
+with infrastructure owners; cloud is not restricted to distribution or
+backup. Selection depends on measured latency/connectivity, recovery,
+lifecycle cost, staffing, controls, and portability. The observing network
+has six stations plus the Boulder engineering site for operational and
+calibration testing (Pevtsov et al. 2022); that layout alone does not decide
+the physical location of downstream DMS services.

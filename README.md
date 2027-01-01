@@ -1,8 +1,14 @@
 # theia
 
+**Built into the design:** backpressure, dead-letter queues, circuit breakers,
+end-to-end idempotency, schema evolution, and explicit event-driven vs. batch
+orchestration. See the [architecture](docs/design.md) for the contracts and
+recovery behavior. These are design commitments, not claims that the current
+skeleton implementation provides them.
+
 Theia is a proposed data management system for ngGONG, supporting multi-station solar data ingestion, calibration workflows, provenance, archival, and near-real-time delivery for research and space-weather applications. Theia is a Python-based, free and open-source system.
 
-All quantitative figures in this repository's documents (cadences, data volumes, capacities) are estimates based on public data; no internal project numbers are available.
+Quantitative figures in this repository's documents (cadences, data volumes, capacities) are public-source estimates unless explicitly identified otherwise. The **30-day station transport queue** is a meeting requirement reported by Ed on 2026-12-21, not an estimate; see [DMS-04 and evidence MTG-QUEUE](docs/high-level-reqs.md). The meeting date and formal approval reference have not been supplied.
 
 ## Documentation
 
@@ -13,6 +19,7 @@ All quantitative figures in this repository's documents (cadences, data volumes,
 - [docs/theia-server.md](docs/theia-server.md) — the `theia` server software
 - [docs/theia-client.md](docs/theia-client.md) — the `theia-client` delivery CLI
 - [docs/design.md](docs/design.md) — high-level architecture sketch
+- [docs/diagrams.md](docs/diagrams.md) — architecture diagrams: station clients, data-center server, whole system
 - [docs/prfaq.md](docs/prfaq.md) — press release and FAQ
 - [docs/high-level-reqs.md](docs/high-level-reqs.md) — candidate high-level DMS requirements
 - [docs/ngGONG_whitepaper.pdf](docs/ngGONG_whitepaper.pdf) — Astro2020 white paper; instrument specs, data rates, partner agencies
@@ -42,6 +49,6 @@ The package installs two console scripts (currently no-op skeletons):
 .venv/bin/theia-server        # starts and idles; Ctrl-C or SIGTERM to stop
 .venv/bin/theia-server --version
 .venv/bin/theia-client send --product-type dopplergram --product-version 1 \
-    --site ml --instrument dopplergraph \
+    --station ml --instrument dopplergraph \
     --obs-time 2026-12-03T14:22:00Z --quality good file.fits
 ```

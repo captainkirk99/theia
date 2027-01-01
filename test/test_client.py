@@ -19,7 +19,7 @@ def test_send_with_envelope_flags():
     result = subprocess.run(
         [CLIENT, "send",
          "--product-type", "dopplergram", "--product-version", "1",
-         "--site", "ml", "--instrument", "dopplergraph",
+         "--station", "ml", "--instrument", "dopplergraph",
          "--obs-time", "2026-12-03T14:22:00Z", "--quality", "good",
          "dummy.fits"],
         capture_output=True, text=True)
@@ -46,7 +46,7 @@ def test_send_flags_without_files_fails():
     result = subprocess.run(
         [CLIENT, "send",
          "--product-type", "dopplergram", "--product-version", "1",
-         "--site", "ml", "--instrument", "dopplergraph",
+         "--station", "ml", "--instrument", "dopplergraph",
          "--obs-time", "2026-12-03T14:22:00Z", "--quality", "good"],
         capture_output=True, text=True)
     assert result.returncode != 0

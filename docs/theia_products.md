@@ -8,10 +8,15 @@ and companions) and the products of the predecessor programs (GONG, SOLIS,
 MLSO) that ngGONG replaces. Product levels, names, and file organization are
 not frozen; formats follow the decisions in `docs/design.md`.
 
-Format labels: **FITS** (decided for all image data, spectra, and map
-products), **Text** (plain-text derived time series), **Browse**
-(JPEG/PNG/MP4 derived products), **JSON** (service/API metadata), or
-**Unknown** (not yet decided or no precedent).
+Format labels describe **community delivery**, not internal processing or
+archive encodings. **FITS** is required for community scientific outputs
+(images, spectra, maps, and scientific tables); **Text** is an additional
+plain-text representation of derived time series; **Browse** means
+JPEG/PNG/MP4; **JSON** means service/API metadata; **Unknown** denotes an
+unresolved ancillary representation or packaging choice. FITS is not
+required internally: TS-03 evaluates FITS/netCDF/HDF5 processing/storage
+and validated export to FITS ([FMT-OUTPUT], `docs/high-level-reqs.md`).
+Text/browse/JSON interfaces do not replace the scientific FITS deliverable.
 
 Products are grouped by source instrument, then cross-instrument and
 service products. "NRT" marks products with near-real-time delivery to
@@ -23,9 +28,9 @@ operational space-weather consumers.
   cadence (30 s proposed). — FITS
 - Derived velocity products for helioseismology: oscillation mode
   frequencies and splitting coefficients, ring diagrams, subsurface flow
-  maps (GONG pipeline precedent). — FITS (mode-parameter tables may also
-  ship as FITS binary tables; GONG distributes some as text — exact split
-  Unknown)
+  maps (GONG pipeline precedent). — FITS (including a FITS binary-table
+  representation for community scientific tables; additional text output
+  and exact packaging remain open)
 - Calibration frames and per-site quality metrics. — FITS
 - Quicklook images and movies. — Browse
 
@@ -121,6 +126,7 @@ operational space-weather consumers.
   allocated with consumers (DMS-20; `docs/high-level-reqs.md` section 4).
 - Provisional vs. final release policy for reprocessed products.
 - Formats marked Unknown above: helioseismic parameter table split
-  (FITS vs. text), filament/CME machine-readable alert formats,
-  active-region list format, assimilation package manifests, published
+  (required FITS table representation plus any additional text output),
+  filament/CME machine-readable alert formats, active-region list format,
+  assimilation package manifests, published
   completeness-report format.
