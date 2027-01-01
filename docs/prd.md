@@ -74,7 +74,13 @@ through DES-05). Highlights by area:
   transport queue and buffered replay after outages (DMS-04, [MTG-QUEUE]).
   Per the white paper, stations may hold substantial local processing and storage (>=6 months raw retention, products returned in
   near real-time), so the custody interface must support station-side edge
-  processing as well as raw transfer.
+  processing as well as raw transfer. The WAN path itself is a single point
+  of failure for operational delivery: ~29 Mbps sustained is needed to
+  return the full baseline volume, so each site needs a provisioned primary
+  link plus an independent backup (satellite options analyzed in
+  `docs/starlink.md`) able to keep the P1 space-weather path alive during
+  ISP outages, with physical media shipment — the model GONG used until
+  2012 — as the fallback beyond queue capacity.
 - **Processing**: science-approved workflows with reference datasets and
   acceptance tests; quality state on every released product; reproducible
   reprocessing with retained inputs, versions, and configuration.
@@ -134,4 +140,7 @@ All "values to establish before baselining" in
 `docs/high-level-reqs.md` section 4 remain open: product inventory,
 acquisition characteristics, latency deadlines, quality tolerances,
 custody boundaries, recovery objectives, retention, access policy, scale
-and cost, and legacy transition scope.
+and cost, and legacy transition scope. Per-site WAN provisioning —
+primary link capacity, backup link technology (single-dish vs. bonded
+satellite), and which sites require P2 continuity during WAN outages —
+is an open decision tracked in `docs/design.md` and `docs/starlink.md`.

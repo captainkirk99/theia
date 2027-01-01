@@ -22,7 +22,7 @@
 - Keep risks, estimates, decisions, and traceability current.
 - Validate assumptions: ~309 GB/day and ~10 TB/month are **per site**; instrument complements vary.
 - Apply the required 30-day station transport queue (DMS-04; [MTG-QUEUE] in `docs/high-level-reqs.md`, meeting requirement reported by Ed on 2026-12-21). Size bytes and margins against station rates; distinguish this queue from assumed ≥6-month station raw retention and confirm custody boundaries.
-- Use `docs/dsa`, `docs/high-level-reqs.md`, `docs/design.md`, `docs/instruments.md`, `docs/prd.md`, and `docs/roadmap.md` as inputs; candidate figures need confirmation.
+- Use `docs/dsa`, `docs/high-level-reqs.md`, `docs/design.md`, `docs/instruments.md`, `docs/prd.md`, `docs/roadmap.md`, `docs/starlink.md`, and `docs/trade-studies.md` as inputs; candidate figures need confirmation.
 
 Target: **Summer 2027** (ngGONG project milestone; per `docs/dsa` the DMS must
 "deliver a coherent conceptual design for Conceptual Design Review in Summer
@@ -109,6 +109,9 @@ This is the long-lead item — it needs real measurements, so start early.
   ingestion → processing → delivery, per latency class.
 - Build the capacity model: ~309 GB/day/site raw (2019 baseline, likely
   higher), reprocessing load, delayed-arrival bursts after link outages.
+  Include provisioned per-site WAN capacity — primary link plus backup —
+  from the TS-21 survey (`docs/starlink.md`), since the station uplink is
+  the narrowest Stage B bottleneck.
 - Run representative prototypes/benchmarks to validate:
   - NRT deadlines with margin under constrained bandwidth.
   - Recovery and backlog drain after connectivity loss.
@@ -122,6 +125,13 @@ Open decisions (per `docs/design.md` §"Open decisions" and `docs/dsa`):
 
 - Workflow engine / orchestration (event-driven vs. batch per stage).
 - Storage technology for archive and station buffers.
+- Per-site WAN provisioning and backup links (TS-21 in
+  `docs/trade-studies.md`): terrestrial primary capacity vs. single-dish
+  satellite P1 backup (~$55/month/site baseline assumption) vs. bonded
+  multi-dish links capable of carrying the full ~309 GB/day volume,
+  including per-country availability for non-US sites. Options and costs
+  are analyzed in `docs/starlink.md`; satellite backup is a best-effort
+  resilience layer, not a contracted service tier.
 - On-premises/cloud/hybrid placement and deployment platform (TS-01 in
   `docs/trade-studies.md`), including processing, authoritative archive,
   catalog, delivery, recovery, and agreed ownership/support. Every
@@ -179,9 +189,15 @@ Specific work:
 - **Consult GONG/SOLIS operators.** Collect operational lessons: real
   link reliability per site, actual data volumes, failure modes, reprocessing
   history. This calibrates every later estimate.
+- **Survey per-site WAN connectivity.** Record each candidate site's
+  terrestrial ISP capacity and the feasibility of a diverse backup —
+  satellite options (single-dish P1-survival vs. bonded full-rate),
+  per-country availability/licensing, and power requirements — as TS-21
+  inputs for the capacity model (`docs/starlink.md`).
 - **Draft the initial risk register.** Likely top entries: unconfirmed data
-  volumes (30 s cadence / 4k detectors), WAN link characterization at remote
-  sites, ICD negotiation latency, staffing, scope of station-side processing.
+  volumes (30 s cadence / 4k detectors), WAN link characterization and
+  backup-path feasibility at remote sites, ICD negotiation latency,
+  staffing, scope of station-side processing.
 - **Set the review contract.** Confirm the CoDR date, expected content,
   format, and review-board composition with the Software and Controls
   Manager; agree the detailed schedule and priorities backward from it.
@@ -230,8 +246,9 @@ Specific work:
   mechanics. Define what each prototype must
   demonstrate and the margin it must show.
 - **Begin trade-study framing (WS6).** List alternatives and evaluation
-  criteria for workflow engine, storage technology, deployment platform —
-  analysis happens in Phase 2.
+  criteria for workflow engine, storage technology, deployment platform,
+  WAN transfer mechanism (TS-04), and per-site WAN provisioning/backup
+  (TS-21) — analysis happens in Phase 2.
 
 Deliverables: PBS v1, DRD baseline (under change control), subsystem spec
 template + first specs, ICD drafts in review, prototype plan, trade-study
@@ -257,8 +274,10 @@ Specific work:
   disrupting operational delivery (ties to the environments plan).
 - **Trade studies decided (WS6).** Complete analysis + prototype evidence
   for workflow orchestration (event-driven vs. batch per stage —
-  `docs/design.md` §Event-driven vs. batch), storage technology, and
-  deployment platform across on-premises, cloud, and hybrid hosting (TS-01).
+  `docs/design.md` §Event-driven vs. batch), storage technology,
+  deployment platform across on-premises, cloud, and hybrid hosting
+  (TS-01), WAN transfer mechanism (TS-04), and per-site WAN provisioning/
+  backup (TS-21 — fold backup-link costs into the TS-01/TS-07 ledgers).
   Each decision records alternatives, measured evidence, cost sensitivities,
   ownership/support, and rationale; no downstream placement is preselected.
 - **Benchmark results (WS5).** Report measured margins: NRT delivery under

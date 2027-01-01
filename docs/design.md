@@ -21,6 +21,16 @@ full-cadence raw data as a
 drain-as-bandwidth-allows stream, with the white paper's physical
 disk-shipment model retained as the degraded-mode fallback.
 
+This mirrors how GONG actually operates: quick-reduced (QR) products
+are produced fast and carry a ~6% higher network duty cycle than the
+fully-calibrated (FC) products, which lag but are definitive
+(Three Decades of GONG, `docs/`). The P1/P2 split and the
+provisional-versus-final release model (DMS-08, DMS-14) are the same
+pattern. GONG's operational history also motivates the resilience
+contracts below: network duty cycle has survived a volcanic eruption
+taking out Mauna Loa (2022) and a disruption affecting five of six
+sites (2023) — degraded modes are normal operations, not exceptions.
+
 ## Data path
 
 ```
@@ -76,6 +86,22 @@ transfer or equivalent; see Open decisions):
   near-real-time operational products (DMS-16 latency budgets).
 - **Priority 2 (full-cadence science path):** full-resolution raw /
   level-0 data streams, draining as bandwidth allows.
+- **WAN path diversity.** The station link is itself a single point of
+  failure for operational delivery. Full-rate P2 at the 2019 baseline
+  needs ~29 Mbps sustained per site — within reach of a bonded
+  satellite setup but marginal on a single dish or a weak terrestrial
+  ISP. The baseline assumption for study is a terrestrial primary link
+  plus a low-cost satellite backup (e.g., a single Starlink Business
+  dish, ~$55/month/site) sized to keep P1 alive during ISP outages while
+  P2 accumulates in the 30-day queue; bonded multi-dish configurations
+  (~150-200 Mbps) can carry the full daily volume where a diverse
+  terrestrial second link does not exist. Satellite backup is a
+  best-effort resilience layer — no SLA — so contracted delivery
+  guarantees cannot rest on it, and per-country availability/licensing
+  must be confirmed for non-US sites. Options and cost estimates are in
+  `docs/starlink.md` (fed into TS-01/TS-18); physical media shipment
+  remains the fallback beyond queue exhaustion — a path GONG itself
+  relied on (tape shipment to headquarters) until 2012.
 - **Backpressure and catch-up.** Bounded queues and admission control
   propagate downstream pressure to station senders. Reserve bandwidth,
   worker slots, and staging capacity for live Priority 1 traffic; throttle
@@ -367,6 +393,10 @@ The following are explicitly *not* decided here:
 
 - Transfer protocol for Stage B (Globus/GridFTP, HTTPS chunked
   transfer, or S3 multipart over WAN) and its resumption semantics.
+- Per-site WAN provisioning and backup: terrestrial ISP capacity vs.
+  satellite primary/backup links (single-dish P1 survival vs. bonded
+  multi-dish full-rate), per-country availability, and which sites need
+  P2 continuity during WAN outages. See `docs/starlink.md`.
 - Transport substrate at stations: staging directory (per current
   `theia-client` model) vs. a local message queue.
 - Byte capacity, storage layout, and margins to meet the required 30-day

@@ -56,6 +56,20 @@ budget, from observation time through availability at the delivery
 boundary (requirement DMS-20). Specific deadlines are being allocated
 during the design phase.
 
+### How does data get from remote stations to the data center?
+
+Two priority streams over the WAN: P1 carries the compact
+near-real-time space-weather products; P2 carries full-cadence raw
+data, which drains as bandwidth allows. At the 2019 baseline volume
+(~309 GB/day/site) a full-rate P2 stream needs ~29 Mbps sustained —
+more than many remote-site links deliver — so the design assumes
+terrestrial primary links plus satellite backup (e.g., a single
+Starlink Business dish per site at ~$55/month keeps P1 alive during
+ISP outages; bonded dishes can carry near-full rate where no diverse
+terrestrial link exists). Physical media shipment remains the fallback
+for bulk raw data — GONG shipped tapes to headquarters until 2012. See
+`docs/design.md` Stage B and `docs/starlink.md`.
+
 ### What happens when a station loses connectivity?
 
 Each station runs a disk-backed ring buffer (Stage A in `docs/design.md`)
@@ -64,8 +78,11 @@ sized to hold 30 days of data at the allocated station data rate
 [MTG-QUEUE] in `docs/high-level-reqs.md`). This transport queue is separate
 from the white paper's ≥6-month station raw-retention model. When
 connectivity returns, live space-weather frames preempt backlog drains so operational latency never degrades while history
-catches up (DMS-22). For longer outages, bulk raw data can still be
-physically shipped to the data center, per the ngGONG white paper model.
+catches up (DMS-22). Because the backup link is sized for P1, a
+terrestrial ISP outage need not become a connectivity loss for
+operational consumers at all. For longer outages, bulk raw data can
+still be physically shipped to the data center, per the ngGONG white
+paper model.
 
 ### How is data quality handled?
 
